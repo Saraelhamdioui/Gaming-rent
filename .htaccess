@@ -1,0 +1,11 @@
+Options -Indexes
+RewriteEngine On
+
+# Aucun accès HTTP aux fichiers internes et aux journaux.
+RewriteRule ^(?:Controllers|Models|Core|Config|Database|Views|Services|tests|scripts|import)(?:/|$) - [F,L,NC]
+RewriteRule ^uploads/logs(?:/|$) - [F,L,NC]
+RewriteRule (^|/)\. - [F,L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api(?:/.*)?$ index.php [QSA,L]

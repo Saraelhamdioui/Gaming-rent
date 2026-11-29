@@ -1,0 +1,19 @@
+# Secrets locaux et journaux
+.env
+.env.*
+!.env.example
+*.log
+/uploads/*
+!/uploads/.htaccess
+!/uploads/logs/
+/uploads/logs/*
+!/uploads/logs/.gitkeep
+!/uploads/logs/.htaccess
+/vendor/
+/node_modules/
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
