@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <title>Gaming Rent</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaming Rent</title>
 </head>
 <body>
-  <h1>Gaming Rent</h1>
-  <p>L'API est active. Les pages de l'interface seront ajoutées dans Views/.</p>
-  <p>Exemple : <a href="api/categories">api/categories</a></p>
+
+    <h1>Gaming Rent</h1>
+    <p>Plateforme de location de matériel gaming.</p>
+
 </body>
 </html>
