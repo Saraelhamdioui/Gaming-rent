@@ -1,50 +1,139 @@
 <?php
+
 declare(strict_types=1);
 
 final class User
 {
-    public function __construct(private PDO $db) {}
+    public function __construct(private PDO $db)
+    {
+    }
 
+    // Rechercher un utilisateur par son adresse e-mail.
     public function findByEmail(string $email): ?array
     {
-        $s = $this->db->prepare('SELECT * FROM utilisateur WHERE email = ? LIMIT 1');
-        $s->execute([$email]);
-        return $s->fetch() ?: null;
-    }
+        $sql = 'SELECT * FROM utilisateur
+                WHERE email = ?
+                LIMIT 1';
 
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$email]);
+
+        return $stmt->fetch() ?: null;
+    }
+    // Rechercher un utilisateur par son surnom.
+public function findByNickname(string $surnom): ?array
+{
+    $sql = 'SELECT id, surnom FROM utilisateur
+            WHERE surnom = ?
+            LIMIT 1';
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute([$surnom]);
+
+    return $stmt->fetch() ?: null;
+}
+
+    // Récupérer un utilisateur sans exposer son mot de passe.
     public function find(int $id): ?array
     {
-        $s = $this->db->prepare('SELECT id, nom, prenom, surnom, email, telephone, adresse, ville, role, double_auth_active, date_inscription FROM utilisateur WHERE id = ?');
-        $s->execute([$id]);
-        return $s->fetch() ?: null;
+        $sql = 'SELECT id, nom, prenom, surnom, email,
+                       telephone, adresse, ville, role,
+                       double_auth_active, date_inscription
+                FROM utilisateur
+                WHERE id = ?';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$id]);
+
+        return $stmt->fetch() ?: null;
     }
 
-    public function create(array $d): int
+    // Enregistrer un nouvel utilisateur.
+    public function create(array $data): int
     {
-        $s = $this->db->prepare(
-            'INSERT INTO utilisateur (nom, prenom, surnom, email, mot_de_passe, telephone, adresse, ville, role, double_auth_active)
-             VALUES (:nom,:prenom,:surnom,:email,:password,:telephone,:adresse,:ville,:role,:twofa)'
-        );
-        $s->execute([
-            ':nom'=>$d['nom'], ':prenom'=>$d['prenom'], ':surnom'=>$d['surnom'],
-            ':email'=>$d['email'], ':password'=>password_hash($d['mot_de_passe'], PASSWORD_DEFAULT),
-            ':telephone'=>$d['telephone'] ?? null, ':adresse'=>$d['adresse'] ?? null,
-            ':ville'=>$d['ville'] ?? null, ':role'=>$d['role'] ?? 'client',
-            ':twofa'=>array_key_exists('double_auth_active', $d) ? (int)(bool)$d['double_auth_active'] : 1
+        $sql = 'INSERT INTO utilisateur (
+                    nom,
+                    prenom,
+                    surnom,
+                    email,
+                    mot_de_passe,
+                    telephone,
+                    adresse,
+                    ville,
+                    role,
+                    double_auth_active
+                ) VALUES (
+                    :nom,
+                    :prenom,
+                    :surnom,
+                    :email,
+                    :password,
+                    :telephone,
+                    :adresse,
+                    :ville,
+                    :role,
+                    :twofa
+                )';
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            ':nom' => $data['nom'],
+            ':prenom' => $data['prenom'],
+            ':surnom' => $data['surnom'],
+            ':email' => $data['email'],
+
+            // Ne jamais stocker un mot de passe en clair.
+            ':password' => password_hash(
+                $data['mot_de_passe'],
+                PASSWORD_DEFAULT
+            ),
+
+            ':telephone' => $data['telephone'] ?? null,
+            ':adresse' => $data['adresse'] ?? null,
+            ':ville' => $data['ville'] ?? null,
+            ':role' => $data['role'] ?? 'client',
+
+            // La 2FA est obligatoire pour tous les nouveaux comptes.
+            ':twofa' => 1
         ]);
-        return (int)$this->db->lastInsertId();
+
+        return (int) $this->db->lastInsertId();
     }
 
-    public function updateProfile(int $id, array $d): void
+    // Modifier uniquement les informations autorisées du profil.
+    public function updateProfile(int $id, array $data): void
     {
-        $allowed = ['nom','prenom','surnom','telephone','adresse','ville'];
-        $sets = []; $values = [];
-        foreach ($allowed as $key) {
-            if (array_key_exists($key, $d)) { $sets[] = "{$key} = ?"; $values[] = $d[$key]; }
+        $allowed = [
+            'nom',
+            'prenom',
+            'surnom',
+            'telephone',
+            'adresse',
+            'ville'
+        ];
+
+        $sets = [];
+        $values = [];
+
+        foreach ($allowed as $field) {
+            if (array_key_exists($field, $data)) {
+                $sets[] = "$field = ?";
+                $values[] = $data[$field];
+            }
         }
-        if (!$sets) Response::error('Aucune donnée à modifier.', 422);
+
+        if (empty($sets)) {
+            Response::error('Aucune donnée à modifier.', 422);
+        }
+
         $values[] = $id;
-        $s = $this->db->prepare('UPDATE utilisateur SET '.implode(', ', $sets).' WHERE id = ?');
-        $s->execute($values);
+
+        $sql = 'UPDATE utilisateur SET '
+             . implode(', ', $sets)
+             . ' WHERE id = ?';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($values);
     }
 }
