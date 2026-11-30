@@ -20,7 +20,11 @@ if (preg_match('~^/(assets|uploads)/~i', $path) && $file !== false && is_file($f
         return false;
     }
 }
-if (preg_match('~^/(Controllers|Models|Core|Config|Database|Views|Services|tests|scripts|import|uploads|assets)(/|$)~i', $path)) {
+if (preg_match('~^/(Controllers|Models|Core|Config|Database|Views|Services|tests|scripts|import|vendor|uploads|assets)(/|$)~i', $path)) {
+    http_response_code(403);
+    exit('Accès interdit.');
+}
+if (preg_match('~^/(?:composer\.(?:json|lock)|README\.md|router\.php)$~i', $path)) {
     http_response_code(403);
     exit('Accès interdit.');
 }
