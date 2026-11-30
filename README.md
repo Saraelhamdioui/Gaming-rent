@@ -1,133 +1,133 @@
-# Gaming Rent — socle MVC
+# Gaming Rent
 
-Migration structurelle du backend PHP natif d'origine. Les contrats API, tables, catégories initiales et fonctionnalités métier sont conservés ; la base par défaut est `gamingrent`.
+Gaming Rent est une application web de location de matériel gaming
+entre particuliers : jeux vidéo, jeux de société et équipements gaming.
 
-## Structure
+Ce projet est réalisé dans le cadre du module de Développement
+Web Avancé à l'École Nationale des Sciences Appliquées de Tétouan.
+
+## Équipe
+
+- Houda Rabih
+- Meryem El Faize
+- Sara El Hamdioui
+- Yasmine Zarki
+
+**Filière :** Génie Informatique 2 (GI2)  
+**Encadrant :** Pr. Mohammed Al Achhab  
+**Année universitaire :** 2026/2027
+
+## Répartition du travail
+
+- Gestion des comptes, authentification et profils utilisateurs.
+- Gestion des annonces, objets et recherche.
+- Gestion des réservations et locations.
+- Évaluations, notifications et administration.
+
+## Technologies utilisées
+
+- PHP 8.4
+- MySQL / MariaDB
+- HTML5 et CSS3
+- JavaScript et AJAX
+- PDO
+- PHPMailer
+- Composer
+- Git et GitHub
+
+## Architecture du projet
+
+Le projet repose sur une architecture MVC (Model - View - Controller).
 
 ```text
 GamingRent/
-├── Controllers/  # Contrôleurs par ressource
-├── Models/       # Modèles PDO existants
-├── Views/        # Page d’accueil ; futures interfaces
-├── Core/         # Router, Controller, Auth, Request, Response, Validator
-├── Config/       # Configuration et connexion PDO
-├── Database/     # schema.sql
-├── Services/     # Réservé aux services métier futurs
-├── assets/       # CSS, JavaScript, images
-├── uploads/      # Fichiers et journaux locaux
-├── import/       # Fichiers à importer
-├── scripts/      # Outils CLI d’import et de création admin
-├── tests/        # Réservé aux tests
-├── index.php     # Front controller
-├── router.php    # Routeur du serveur PHP local
-├── .gitignore
-└── .htaccess
+├── Config/          # Configuration de l'application
+├── Controllers/     # Traitement des requêtes
+├── Core/            # Routage, sessions et validation
+├── Database/        # Scripts SQL
+├── Models/          # Accès aux données
+├── Services/        # Services réutilisables
+├── Views/           # Interfaces utilisateur
+├── assets/          # CSS, JavaScript et images
+├── scripts/         # Scripts utilitaires
+├── uploads/         # Stockage local
+├── index.php        # Point d'entrée
+├── router.php       # Routeur du serveur local
+├── composer.json
+└── README.md
 ```
 
-## 1. Installation locale (XAMPP)
+## Installation
 
-1. Sauvegarder l'ancien dossier avant de remplacer ses fichiers. Conserver la base `gamingrent` existante si elle est déjà importée.
-2. Démarrer MySQL. Si nécessaire, importer `Database/schema.sql` dans phpMyAdmin (ou lancer `scripts/import_auto.bat`).
-3. Vérifier les paramètres dans `Config/database.php` (DB_NAME = gamingrent, root, mot de passe vide par défaut en local).
-4. Depuis le terminal VS Code, à la racine du projet : `php -S localhost:8000 router.php` (PHP 8.1+).
-5. Tester `http://localhost:8000/` et `http://localhost:8000/api/categories`.
-6. Alternative Apache : `http://localhost/GamingRent/` et `http://localhost/GamingRent/api/categories` (mod_rewrite et AllowOverride requis).
+### 1. Cloner le projet
 
-Le routeur local et les règles Apache protègent les dossiers internes. Ne pas servir le dossier sans routeur ni protections adaptées. Ne pas exposer ce socle en production.
-
-### Limites de la migration
-
-- Les contrôleurs reprennent les traitements d'origine. Certaines requêtes SQL sont encore dans les contrôleurs ; leur extraction dans les modèles est une étape future.
-- Les catégories d'origine (Sport, Jardinage, Outillage) sont volontairement conservées pour la personne responsable des annonces.
-- Les défauts métier existants (2FA, autorisations, confidentialité, fiche client, etc.) ne sont pas corrigés par la migration. L'authentification n'est pas prête pour la production.
-- Les scripts CLI et les chemins ont été adaptés. Le journal 2FA reste réservé aux essais locaux, jamais à publier.
-
-## 2. Routes principales
-
-| Méthode | URL | Fonction |
-|---|---|---|
-| POST | `/api/auth/register` | Inscription client/partenaire |
-| POST | `/api/auth/login` | Connexion (démarre la 2FA si activée) |
-| POST | `/api/auth/verify-2fa` | Vérification du code 2FA |
-| POST | `/api/auth/logout` | Déconnexion |
-| GET | `/api/auth/me` | Utilisateur connecté |
-| PATCH | `/api/profile` | Modifier son profil |
-| GET | `/api/categories` | Liste des catégories |
-| POST | `/api/categories` | Ajouter catégorie (admin) |
-| GET | `/api/annonces?ville=Fes&categorie_id=1&prix_max=200` | Recherche |
-| POST | `/api/annonces` | Créer objet + annonce (partenaire) |
-| PATCH | `/api/annonces/{id}/archive` | Archiver annonce |
-| POST | `/api/reservations` | Réserver (client) |
-| GET | `/api/reservations` | Mes réservations (client) ou toutes (partenaire/admin) |
-| PATCH | `/api/reservations/{id}/status` | Changer statut (propriétaire/admin) |
-| POST | `/api/evaluations` | Ajouter évaluation |
-| GET/POST | `/api/abonnements` | Consulter/créer abonnement (client) |
-| DELETE | `/api/abonnements/{id}` | Supprimer abonnement |
-| GET | `/api/notifications` | Mes notifications |
-| PATCH | `/api/notifications/{id}/read` | Marquer comme lue |
-| GET | `/api/vues/fiche-client/{id}` | Vue fiche client |
-| GET | `/api/vues/annonces-recherche` | Vue annonces recherche |
-
-## 3. Exemples JSON
-
-Inscription :
-```json
-{
-  "nom": "Alaoui",
-  "prenom": "Sara",
-  "surnom": "sara01",
-  "email": "sara@example.com",
-  "mot_de_passe": "MotDePasse123",
-  "ville": "Fes",
-  "role": "client"
-}
+```bash
+git clone https://github.com/Saraelhamdioui/Gaming-rent.git
+cd Gaming-rent
 ```
 
-Connexion :
-```json
-{"email":"sara@example.com","mot_de_passe":"MotDePasse123"}
+### 2. Installer les dépendances
+
+```bash
+composer install
 ```
 
-Vérifier 2FA :
-```json
-{"user_id":1,"code":"123456"}
+### 3. Configurer la base de données
+
+- Démarrer MySQL.
+- Accéder à phpMyAdmin.
+- Importer le fichier `Database/schema.sql` pour une nouvelle installation.
+- Vérifier les paramètres dans `Config/database.php`.
+
+Nom de la base de données : `gamingrent`.
+
+### 4. Configurer le service SMTP
+
+Activer la validation en deux étapes sur le compte Gmail
+expéditeur et générer un mot de passe d'application.
+
+Dans PowerShell :
+
+```powershell
+$env:SMTP_USER = Read-Host "Adresse Gmail"
+$secret = Read-Host "Mot de passe application" -AsSecureString
+$env:SMTP_PASS = ([System.Net.NetworkCredential]::new("", $secret)).Password.Replace(" ", "")
+$env:MAIL_MODE = "smtp"
+$env:APP_URL = "http://localhost:8001"
+$env:APP_DEBUG = "1"
+$env:MAIL_LOG_CODES = "0"
 ```
 
-Créer une annonce (connecté comme partenaire) :
-```json
-{
-  "categorie_id": 1,
-  "nom": "Perceuse",
-  "description": "Perceuse en bon état",
-  "prix_jour": 80,
-  "ville": "Fes",
-  "date_disponibilite": "2026-12-01",
-  "date_fin_disponibilite": "2026-12-31"
-}
+Les identifiants SMTP ne doivent pas être enregistrés dans le dépôt Git.
+
+### 5. Démarrer l'application
+
+Dans le même terminal :
+
+```bash
+php -S localhost:8001 router.php
 ```
 
-Réserver (connecté comme client) :
-```json
-{
-  "annonce_id": 1,
-  "date_debut": "2026-12-03",
-  "date_fin": "2026-12-05",
-  "livraison": false
-}
-```
+Accéder à l'application :
 
-## 4. Authentification 2FA en local
+http://localhost:8001
 
-Le backend tente d'envoyer le code par `mail()`. Si le serveur mail n'est pas configuré (cas courant avec XAMPP), le code de test est ajouté dans `uploads/logs/mail.log`. Cette méthode est uniquement destinée au développement local. Configurez un vrai service d'envoi d'emails avant déploiement.
+## Organisation du développement
 
-## 5. Notes importantes
+Chaque membre développe son module dans une branche Git dédiée.
+Les modifications sont intégrées dans la branche `main` après validation.
 
-- Le rôle `admin` ne peut pas être choisi à l'inscription publique.
-- Les mots de passe sont stockés avec `password_hash()` et vérifiés avec `password_verify()`.
-- Les requêtes SQL utilisent PDO et des paramètres préparés.
-- Le trigger SQL bloque les chevauchements de réservations.
-- Les prix sont calculés automatiquement à partir du nombre de jours (date début et date fin incluses).
-- `APP_DEBUG` doit être `false` en production.
-- Ce socle conserve les API et une seule page d’accueil ; les interfaces métier restent à développer.
-- Pour une vraie mise en production, ajouter une protection CSRF adaptée aux sessions, limitation des tentatives de connexion, journalisation, configuration HTTPS, et tests fonctionnels.
-- Les notifications sont enregistrées en base. Le rafraîchissement en temps réel côté navigateur nécessite un mécanisme Frontend (polling, SSE ou WebSocket).
+Le développement respecte les principes MVC, DRY, KISS, YAGNI
+et la séparation des responsabilités.
+
+## Sécurité
+
+- Hachage des mots de passe.
+- Authentification en deux étapes.
+- Requêtes SQL préparées.
+- Gestion des sessions et des autorisations.
+- Validation des données côté serveur.
+- Protection des informations sensibles.
+
+Le mode debug et la journalisation des codes doivent être
+désactivés en production. Le déploiement nécessite HTTPS.
