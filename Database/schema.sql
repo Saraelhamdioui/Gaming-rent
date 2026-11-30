@@ -158,3 +158,20 @@ END//
 DELIMITER ;
 
 INSERT IGNORE INTO categorie(nom) VALUES ('Sport'),('Jardinage'),('Outillage');
+
+-- Tables du module authentification (installation complète).
+-- Migration additive : aucune suppression de compte ni de donnée.
+
+CREATE TABLE IF NOT EXISTS auth_limite (
+    cle CHAR(64) PRIMARY KEY,
+    tentatives INT UNSIGNED NOT NULL,
+    expire_le DATETIME NOT NULL,
+    INDEX idx_auth_expire (expire_le)
+) ENGINE=InnoDB;
+-- Un seul jeton actif par utilisateur ; seul son condensat est stocké.
+CREATE TABLE IF NOT EXISTS password_reset (
+    utilisateur_id INT PRIMARY KEY,
+    token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    expire_le DATETIME NOT NULL,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

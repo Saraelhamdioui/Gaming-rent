@@ -21,17 +21,17 @@ final class User
         return $stmt->fetch() ?: null;
     }
     // Rechercher un utilisateur par son surnom.
-public function findByNickname(string $surnom): ?array
-{
-    $sql = 'SELECT id, surnom FROM utilisateur
-            WHERE surnom = ?
-            LIMIT 1';
+    public function findByNickname(string $surnom): ?array
+    {
+        $sql = 'SELECT id, surnom FROM utilisateur
+                WHERE surnom = ?
+                LIMIT 1';
 
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute([$surnom]);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$surnom]);
 
-    return $stmt->fetch() ?: null;
-}
+        return $stmt->fetch() ?: null;
+    }
 
     // Récupérer un utilisateur sans exposer son mot de passe.
     public function find(int $id): ?array
@@ -124,7 +124,7 @@ public function findByNickname(string $surnom): ?array
         }
 
         if (empty($sets)) {
-            Response::error('Aucune donnée à modifier.', 422);
+            throw new InvalidArgumentException('Aucune donnée à modifier.');
         }
 
         $values[] = $id;

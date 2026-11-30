@@ -1,11 +1,14 @@
 Options -Indexes
+DirectoryIndex index.php
 RewriteEngine On
 
-# Aucun accès HTTP aux fichiers internes et aux journaux.
-RewriteRule ^(?:Controllers|Models|Core|Config|Database|Views|Services|tests|scripts|import)(?:/|$) - [F,L,NC]
-RewriteRule ^uploads/logs(?:/|$) - [F,L,NC]
+# Protéger le code, les dépendances et les journaux.
 RewriteRule (^|/)\. - [F,L]
-
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^api(?:/.*)?$ index.php [QSA,L]
+RewriteRule ^(?:Controllers|Models|Core|Config|Database|Views|Services|tests|scripts|import|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:composer\.(?:json|lock)|README\.md|router\.php)$ - [F,L,NC]
+RewriteRule ^uploads/logs(?:/|$) - [F,L,NC]
+RewriteRule ^uploads/(?!.*\.(?:png|jpe?g|gif|webp)$) - [F,L,NC]
+RewriteRule ^assets/(?!.*\.(?:css|js|png|jpe?g|gif|webp|svg|ico|woff2?)$) - [F,L,NC]
+RewriteRule ^(?:assets|uploads)(?:/|$) - [L,NC]
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [QSA,L]
