@@ -9,9 +9,13 @@ if ($argc < 4) exit("Usage : php creer_admin.php email mot_de_passe surnom\n");
 require_once dirname(__DIR__) . '/Config/config.php';
 require_once dirname(__DIR__) . '/Config/database.php';
 require_once dirname(__DIR__) . '/Models/User.php';
+require_once dirname(__DIR__) . '/Core/Validator.php';
 
 [, $email, $password, $surnom] = $argv;
-if (strlen($password) < 8) exit("Le mot de passe doit contenir au moins 8 caractères.\n");
+if (!Validator::password($password) || !Validator::email($email) || !Validator::text($surnom, 1, 50)) {
+    fwrite(STDERR, "Email, surnom ou mot de passe invalide.\n");
+    exit(1);
+}
 
 $id = (new User(Database::connection()))->create([
     'nom' => 'Admin', 'prenom' => 'Admin', 'surnom' => $surnom,
