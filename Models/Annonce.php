@@ -1,0 +1,165 @@
+<?php
+declare(strict_types=1);
+
+final class Annonce
+{
+    // Mêmes noms de colonnes que la vue vue_annonces_recherche : une seule structure côté JavaScript.
+   
+private const SELECT_DETAIL = 'SELECT
+    a.id AS annonce_id,
+    a.objet_id,
+    o.nom AS nom,
+    o.description,
+    o.photo,
+    o.categorie_id,
+    c.nom AS categorie,
+    o.partenaire_id,
+    a.prix_jour,
+    a.ville,
+    a.latitude,
+    a.longitude,
+    a.date_disponibilite,
+    a.date_fin_disponibilite,
+    a.statut,
+    a.date_creation
+FROM annonce a
+JOIN objet o ON o.id = a.objet_id
+JOIN categorie c ON c.id = o.categorie_id';
+
+    private const SORTS = [
+        'recent'    => 'v.est_premium DESC, v.date_creation DESC',
+        'prix_asc'  => 'v.prix_jour ASC',
+        'prix_desc' => 'v.prix_jour DESC',
+    ];
+
+    public function __construct(private PDO $db)
+    {
+    }
+
+    // Recherche publique : annonces actives uniquement (la vue filtre déjà le statut).
+    public function search(array $filters, string $sort, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->conditions($filters);
+        $order = self::SORTS[$sort] ?? self::SORTS['recent'];
+
+        $stmt = $this->db->prepare(
+            "SELECT v.* FROM vue_annonces_recherche v
+             WHERE $where ORDER BY $order LIMIT $limit OFFSET $offset"
+        );
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
+    public function count(array $filters): int
+    {
+        [$where, $params] = $this->conditions($filters);
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM vue_annonces_recherche v WHERE $where");
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare(self::SELECT_DETAIL . ' WHERE a.id = ?');
+        $stmt->execute([$id]);
+
+        return $stmt->fetch() ?: null;
+    }
+
+    // Toutes les annonces d'un partenaire, archivées comprises.
+    public function byPartner(int $partenaireId): array
+    {
+        $stmt = $this->db->prepare(
+            self::SELECT_DETAIL . ' WHERE o.partenaire_id = ? ORDER BY a.date_creation DESC'
+        );
+        $stmt->execute([$partenaireId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function create(int $objetId, array $data): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO annonce (objet_id, prix_jour, ville, latitude, longitude,
+                                  date_disponibilite, date_fin_disponibilite)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $objetId, $data['prix_jour'], $data['ville'], $data['latitude'], $data['longitude'],
+            $data['date_disponibilite'], $data['date_fin_disponibilite'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $data): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE annonce SET prix_jour = ?, ville = ?, latitude = ?, longitude = ?,
+                                date_disponibilite = ?, date_fin_disponibilite = ?
+             WHERE id = ?'
+        );
+        $stmt->execute([
+            $data['prix_jour'], $data['ville'], $data['latitude'], $data['longitude'],
+            $data['date_disponibilite'], $data['date_fin_disponibilite'], $id,
+        ]);
+    }
+
+    public function setStatut(int $id, string $statut): void
+    {
+        if (!in_array($statut, ['active', 'archivee'], true)) {
+            throw new InvalidArgumentException('Statut d’annonce invalide.');
+        }
+
+        $this->db->prepare('UPDATE annonce SET statut = ? WHERE id = ?')->execute([$statut, $id]);
+    }
+
+    // Construit la clause WHERE et ses paramètres à partir des filtres déjà validés.
+    private function conditions(array $f): array
+    {
+        // Une annonce dont la période est terminée n'est plus proposée.
+        $where = ['(v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= CURDATE())'];
+        $params = [];
+
+        if (isset($f['q'])) {
+            $where[] = '(v.nom LIKE :q_objet OR v.description LIKE :q_description)';
+            $like = '%' . addcslashes($f['q'], '%_\\') . '%';
+            $params[':q_objet'] = $like;
+            $params[':q_description'] = $like;
+        }
+        if (isset($f['categorie_id'])) {
+            $where[] = 'v.categorie_id = :categorie_id';
+            $params[':categorie_id'] = $f['categorie_id'];
+        }
+        if (isset($f['ville'])) {
+            $where[] = 'v.ville = :ville';
+            $params[':ville'] = $f['ville'];
+        }
+        if (isset($f['prix_min'])) {
+            $where[] = 'v.prix_jour >= :prix_min';
+            $params[':prix_min'] = $f['prix_min'];
+        }
+        if (isset($f['prix_max'])) {
+            $where[] = 'v.prix_jour <= :prix_max';
+            $params[':prix_max'] = $f['prix_max'];
+        }
+        if (isset($f['date_debut'])) {
+            $fin = $f['date_fin'] ?? $f['date_debut'];
+            // Période demandée incluse dans la disponibilité et libre de toute réservation.
+            $where[] = 'v.date_disponibilite <= :debut_dispo
+                        AND (v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= :fin_dispo)';
+            $where[] = "NOT EXISTS (SELECT 1 FROM reservation r
+                        WHERE r.annonce_id = v.annonce_id
+                          AND r.statut IN ('en_attente', 'confirmee')
+                          AND r.date_debut <= :fin_resa AND r.date_fin >= :debut_resa)";
+            $params += [
+                ':debut_dispo' => $f['date_debut'], ':fin_dispo' => $fin,
+                ':fin_resa' => $fin, ':debut_resa' => $f['date_debut'],
+            ];
+        }
+
+        return [implode(' AND ', $where), $params];
+    }
+}

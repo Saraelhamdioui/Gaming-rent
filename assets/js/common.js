@@ -1,0 +1,89 @@
+'use strict';
+
+// Outils partagés par les pages du module annonces.
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+// Appel de l'API : JSON ou FormData, jeton CSRF sur les écritures.
+async function api(method, url, body) {
+    const headers = { Accept: 'application/json' };
+    const options = { method, headers, credentials: 'same-origin', cache: 'no-store' };
+    if (method !== 'GET') {
+        headers['X-CSRF-Token'] = csrfToken;
+    }
+    if (body instanceof FormData) {
+        options.body = body;
+    } else if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, options);
+    if (response.status === 401) {
+        location.replace('/connexion');
+        throw new Error('Session expirée.');
+    }
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error([result.message || 'Requête refusée.', ...Object.values(result.details || {})].join('\n'));
+    }
+    return result.data;
+}
+
+// Créer un élément DOM sans innerHTML : le texte reste du texte (pas de XSS).
+function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+}
+
+function showMessage(box, text, type = 'error') {
+    box.textContent = text;
+    box.className = `message ${type}`;
+    box.hidden = false;
+}
+
+// Remplir une liste déroulante ; items = [{ value, label }].
+function fillSelect(select, items, placeholder) {
+    select.replaceChildren(el('option', { value: '', textContent: placeholder }));
+    for (const item of items) {
+        select.append(el('option', { value: item.value, textContent: item.label }));
+    }
+}
+
+// Catégories et villes proposées dans les filtres et le formulaire.
+async function loadChoices(categorySelect, citySelect, placeholders) {
+    const { categories, villes } = await api('GET', '/api/catalogue/filtres');
+    fillSelect(categorySelect, categories.map(c => ({ value: c.id, label: c.nom })), placeholders.category);
+    fillSelect(citySelect, villes.map(v => ({ value: v.nom, label: v.nom })), placeholders.city);
+}
+
+const formatPrice = price => `${Number(price).toLocaleString('fr-FR')} DH / jour`;
+const formatDate = iso => new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR');
+
+function availabilityText(annonce) {
+    const from = formatDate(annonce.date_disponibilite);
+    return annonce.date_fin_disponibilite
+        ? `Disponible du ${from} au ${formatDate(annonce.date_fin_disponibilite)}`
+        : `Disponible à partir du ${from}`;
+}
+
+// Carte d'une annonce ; actions = éléments ajoutés en bas (boutons).
+function annonceCard(annonce, actions = []) {
+    const photo = annonce.photo
+        ? el('img', { src: annonce.photo, alt: annonce.nom, loading: 'lazy' })
+        : el('div', { className: 'photo-empty', textContent: 'Pas de photo' });
+
+    const body = el('div', {},
+        el('h3', { textContent: annonce.nom }),
+        el('div', { className: 'meta', textContent: `${annonce.categorie} · ${annonce.ville}` }),
+        el('div', { className: 'meta', textContent: availabilityText(annonce) }),
+        el('div', { className: 'price', textContent: formatPrice(annonce.prix_jour) })
+    );
+    if (annonce.statut === 'archivee') {
+        body.prepend(el('span', { className: 'badge archived', textContent: 'Archivée' }));
+    }
+    if (actions.length) {
+        body.append(el('div', { className: 'card-actions' }, ...actions));
+    }
+    return el('article', { className: 'annonce-card' }, photo, body);
+}
