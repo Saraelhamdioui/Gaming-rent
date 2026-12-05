@@ -1,18 +1,18 @@
 'use strict';
 
-// Récupérer les composants du formulaire.
+// Récupérer les composants du formulaire
 const registerForm = document.getElementById('register-form');
 const formMessage = document.getElementById('form-message');
 const submitButton = document.getElementById('submit-button');
 
-// Afficher un message sans interpréter du contenu HTML.
+// Afficher un message sans interpréter du contenu HTML
 function showMessage(message, type) {
     formMessage.textContent = message;
     formMessage.className = `message-${type}`;
     formMessage.hidden = false;
 }
 
-// Effacer les erreurs précédentes.
+// Effacer les erreurs précédentes
 function clearErrors() {
     formMessage.hidden = true;
     formMessage.textContent = '';
@@ -34,7 +34,7 @@ document.querySelectorAll('.toggle-password').forEach(button => {
     });
 });
 
-// Gérer l'inscription sans recharger la page.
+// Gérer l'inscription sans recharger la page
 if (registerForm) {
     registerForm.addEventListener('submit', async event => {
         event.preventDefault();
@@ -66,8 +66,6 @@ if (registerForm) {
 
             return;
         }
-
-        // La confirmation ne doit pas être envoyée au serveur.
         delete data.confirmation;
 
         // Empêcher les soumissions multiples.
@@ -87,7 +85,7 @@ if (registerForm) {
 
             const result = await response.json();
 
-            // Traiter les erreurs retournées par le backend.
+            // Traiter les erreurs retournées par le backend
             if (!response.ok || !result.success) {
                 const messages = [
                     result.message || 'Inscription impossible.'
@@ -109,7 +107,7 @@ if (registerForm) {
                 return;
             }
 
-            // Réinitialiser le formulaire après la création du compte.
+            // Réinitialiser le formulaire après la création du compte
             registerForm.reset();
 
             showMessage(
