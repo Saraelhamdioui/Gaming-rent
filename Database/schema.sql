@@ -8,13 +8,24 @@ CREATE TABLE IF NOT EXISTS utilisateur (
   prenom VARCHAR(80) NOT NULL,
   surnom VARCHAR(50) NOT NULL UNIQUE,
   email VARCHAR(150) NOT NULL UNIQUE,
+  email_recuperation VARCHAR(150) NULL,
+  email_recuperation_verified_at DATETIME NULL,
   mot_de_passe VARCHAR(255) NOT NULL,
   telephone VARCHAR(20),
   adresse VARCHAR(255),
   ville VARCHAR(80),
   role ENUM('client','partenaire','admin') NOT NULL DEFAULT 'client',
   double_auth_active BOOLEAN NOT NULL DEFAULT TRUE,
-  date_inscription DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  date_inscription DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_utilisateur_email_recuperation (email_recuperation)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS email_recovery_verification (
+  utilisateur_id INT PRIMARY KEY,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  expire_le DATETIME NOT NULL,
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS code_2fa (
@@ -46,6 +57,7 @@ CREATE TABLE IF NOT EXISTS annonce (
   id INT AUTO_INCREMENT PRIMARY KEY,
   objet_id INT NOT NULL,
   prix_jour DECIMAL(8,2) NOT NULL CHECK (prix_jour > 0),
+  frais_livraison DECIMAL(8,2) NOT NULL DEFAULT 0 CHECK (frais_livraison >= 0),
   ville VARCHAR(80) NOT NULL,
   latitude DECIMAL(9,6),
   longitude DECIMAL(9,6),
@@ -60,6 +72,34 @@ CREATE TABLE IF NOT EXISTS annonce (
   INDEX idx_recherche (ville, statut, prix_jour)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS messagerie_conversation (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  annonce_id INT NOT NULL,
+  client_id INT NOT NULL,
+  partenaire_id INT NOT NULL,
+  cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modifie_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_messagerie_annonce_client (annonce_id, client_id),
+  FOREIGN KEY (annonce_id) REFERENCES annonce(id) ON DELETE CASCADE,
+  FOREIGN KEY (client_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+  FOREIGN KEY (partenaire_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+  INDEX idx_messagerie_client (client_id, modifie_le),
+  INDEX idx_messagerie_partenaire (partenaire_id, modifie_le)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS messagerie_message (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  conversation_id INT NOT NULL,
+  sender_id INT NOT NULL,
+  contenu VARCHAR(2000) NOT NULL,
+  date_envoi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  lu_le DATETIME NULL,
+  FOREIGN KEY (conversation_id) REFERENCES messagerie_conversation(id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+  INDEX idx_messagerie_message_thread (conversation_id, id),
+  INDEX idx_messagerie_message_unread (conversation_id, sender_id, lu_le)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS reservation (
   id INT AUTO_INCREMENT PRIMARY KEY,
   annonce_id INT NOT NULL,
@@ -67,9 +107,11 @@ CREATE TABLE IF NOT EXISTS reservation (
   date_debut DATE NOT NULL,
   date_fin DATE NOT NULL,
   livraison BOOLEAN NOT NULL DEFAULT FALSE,
+  frais_livraison DECIMAL(8,2) NOT NULL DEFAULT 0,
   adresse_livraison VARCHAR(255) NULL,
   prix_total DECIMAL(10,2) NOT NULL,
-  statut ENUM('en_attente','confirmee','terminee','annulee') NOT NULL DEFAULT 'en_attente',
+  etat_remise ENUM('a_preparer','prete','en_cours','effectuee') NOT NULL DEFAULT 'a_preparer',
+  statut ENUM('en_attente','confirmee','en_cours','terminee','refusee','annulee') NOT NULL DEFAULT 'en_attente',
   date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (date_fin >= date_debut),
   FOREIGN KEY (annonce_id) REFERENCES annonce(id),
@@ -100,6 +142,16 @@ CREATE TABLE IF NOT EXISTS abonnement (
   FOREIGN KEY (categorie_id) REFERENCES categorie(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS favori (
+  utilisateur_id INT NOT NULL,
+  annonce_id INT NOT NULL,
+  date_ajout DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (utilisateur_id, annonce_id),
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+  FOREIGN KEY (annonce_id) REFERENCES annonce(id) ON DELETE CASCADE,
+  INDEX idx_favori_annonce (annonce_id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS notification (
   id INT AUTO_INCREMENT PRIMARY KEY,
   utilisateur_id INT NOT NULL,
@@ -125,7 +177,9 @@ GROUP BY u.id,u.surnom;
 
 CREATE OR REPLACE VIEW vue_annonces_recherche AS
 SELECT a.id AS annonce_id, o.nom AS objet, o.photo, c.nom AS categorie,
-       a.prix_jour,a.ville,a.latitude,a.longitude,p.surnom AS surnom_partenaire,
+       a.prix_jour,a.frais_livraison,a.ville,a.latitude,a.longitude,p.surnom AS surnom_partenaire,
+       a.date_disponibilite, a.date_fin_disponibilite,
+       a.date_creation,
        (a.premium_fin IS NOT NULL AND a.premium_fin>=CURDATE()) AS est_premium,
        (SELECT ROUND(AVG(e.note),2) FROM evaluation e JOIN reservation r ON r.id=e.reservation_id
         WHERE r.annonce_id=a.id AND e.cible='objet' AND e.visible=TRUE) AS note_objet,
@@ -148,7 +202,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM reservation
     WHERE annonce_id=NEW.annonce_id
-      AND statut IN ('en_attente','confirmee')
+      AND statut IN ('en_attente','confirmee','en_cours')
       AND NEW.date_debut <= date_fin
       AND NEW.date_fin >= date_debut
   ) THEN
@@ -157,7 +211,7 @@ BEGIN
 END//
 DELIMITER ;
 
-INSERT IGNORE INTO categorie(nom) VALUES ('Sport'),('Jardinage'),('Outillage');
+INSERT IGNORE INTO categorie(nom) VALUES ('Jeux de société'),('Jeux vidéo'),('Matériel gaming');
 
 -- Tables du module authentification (installation complète).
 -- Migration additive : aucune suppression de compte ni de donnée.

@@ -42,6 +42,12 @@ final class AnnonceValidator
         }
         $data['prix_jour'] = $prix;
 
+        $deliveryFee = $this->value($input, 'frais_livraison') ?? '0';
+        if (!$this->isAmount($deliveryFee)) {
+            $errors['frais_livraison'] = 'Le tarif de livraison doit être un montant positif ou nul.';
+        }
+        $data['frais_livraison'] = $deliveryFee;
+
         $debut = $this->value($input, 'date_disponibilite');
         if ($debut === null || !Validator::date($debut)) {
             $errors['date_disponibilite'] = 'Date de début de disponibilité invalide.';

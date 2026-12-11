@@ -1,15 +1,22 @@
+<?php
+$baseUrl = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+if ($baseUrl === '/') {
+    $baseUrl = '';
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-base" content="<?= htmlspecialchars($baseUrl, ENT_QUOTES) ?>">
     <title>Mon profil | Gaming Rent</title>
-    <link rel="stylesheet" href="/assets/css/auth.css">
-    <script src="/assets/js/profil.js" defer></script>
-    <script src="/assets/js/password.js" defer></script>
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/auth.css">
+    <script src="<?= $baseUrl ?>/assets/js/profil.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/password.js" defer></script>
 </head>
 <body>
-<header class="header"><a href="/" class="logo">Gaming<span>Rent</span></a></header>
+<header class="header"><a href="<?= $baseUrl ?>/" class="logo">Gaming<span>Rent</span></a></header>
 <main class="auth-container">
     <section class="auth-card">
         <div class="glass-badge">GAMING RENT · MON ESPACE</div>
@@ -62,7 +69,8 @@
                 <p id="password-message" role="status" aria-live="polite" hidden></p>
             </form>
         </details>
-        <a href="/connexion" class="back-link">Retour à mon compte / Déconnexion</a>
+        <a href="<?= $baseUrl ?>/mes-reservations" class="back-link">Mes réservations</a>
+        <a href="<?= $baseUrl ?>/connexion" class="back-link">Retour à mon compte</a>
     </section>
 </main>
 <footer class="footer">&copy; <?= date('Y') ?> Gaming Rent</footer>

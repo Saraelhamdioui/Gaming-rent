@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 final class AuthRateLimit
 {
+    //// Initialise le modèle avec la connexion PDO à la base de données.
     public function __construct(private PDO $db) {}
 
+    // Limite le nombre de tentatives pour une action donnée.
     // Fenêtre fixe de 15 minutes, persistante même si le cookie est supprimé.
     public function check(string $key, int $limit): void
     {

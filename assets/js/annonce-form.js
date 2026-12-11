@@ -7,6 +7,7 @@ const FIELDS = [
     'categorie_id',
     'ville',
     'prix_jour',
+    'frais_livraison',
     'date_disponibilite',
     'date_fin_disponibilite',
 ];
@@ -15,7 +16,21 @@ const form = document.getElementById('annonce-form');
 const messageBox = document.getElementById('message');
 const photoList = document.getElementById('photo-list');
 const photoInput = form.elements['photos[]'];
+const typeInputs = Array.from(form.querySelectorAll('[name="type_annonce"]'));
+const premiumDurationField = document.getElementById('premium-duration-field');
+const typeNote = document.getElementById('announcement-type-note');
 let annonceId = new URLSearchParams(location.search).get('id');
+let premiumActivated = false;
+
+function selectedAnnonceType() {
+    return form.querySelector('[name="type_annonce"]:checked')?.value ?? 'normal';
+}
+
+typeInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+        premiumDurationField.hidden = selectedAnnonceType() !== 'premium';
+    });
+});
 
 function displayPhotos(photos) {
     photoList.replaceChildren();
@@ -60,6 +75,17 @@ function fillForm(annonce) {
         form.elements[field].value = annonce[field] ?? '';
     }
 
+    premiumActivated = Number(annonce.est_premium) === 1;
+    const typeInput = form.querySelector(`[name="type_annonce"][value="${premiumActivated ? 'premium' : 'normal'}"]`);
+    typeInput.checked = true;
+    typeInputs.forEach((input) => {
+        input.disabled = true;
+    });
+    premiumDurationField.hidden = true;
+    typeNote.textContent = premiumActivated
+        ? `Cette annonce est Premium jusqu’au ${annonce.premium_fin}.`
+        : 'Le type de diffusion est conservé pendant la modification.';
+
     document.getElementById('form-title').textContent = 'Modifier l’annonce';
     displayPhotos(annonce.photos ?? []);
 }
@@ -76,7 +102,7 @@ async function saveAnnonce() {
 
     const result = await api('POST', '/api/annonces', collectFormData());
     annonceId = result.id;
-    history.replaceState(null, '', `/annonce/formulaire?id=${annonceId}`);
+    history.replaceState(null, '', `${appBase}/annonce/formulaire?id=${annonceId}`);
 }
 
 async function uploadPhotos() {
@@ -99,6 +125,17 @@ async function uploadPhotos() {
     photoInput.value = '';
 }
 
+async function activatePremiumForNewAnnonce() {
+    if (!annonceId || selectedAnnonceType() !== 'premium' || premiumActivated) {
+        return;
+    }
+
+    await api('POST', `/api/premium/${annonceId}`, {
+        duree: Number(form.elements.duree_premium.value),
+    });
+    premiumActivated = true;
+}
+
 form.addEventListener('submit', async event => {
     event.preventDefault();
     const submitButton = form.querySelector('button[type="submit"]');
@@ -114,7 +151,8 @@ form.addEventListener('submit', async event => {
 
         await saveAnnonce();
         await uploadPhotos();
-        location.assign('/mes-annonces');
+        await activatePremiumForNewAnnonce();
+        location.assign(`${appBase}/mes-annonces`);
     } catch (error) {
         showMessage(messageBox, error.message);
         submitButton.disabled = false;

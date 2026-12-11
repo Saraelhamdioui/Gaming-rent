@@ -98,6 +98,11 @@ final class AnnonceController extends Controller
             Response::ok(null, 'Annonce archivée avec succès.');
         }
 
+        if ($method === 'POST' && count($parts) === 3 && ($parts[2] ?? '') === 'reactivate') {
+            $this->annonces->setStatut($id, 'active');
+            Response::ok(null, 'Annonce réactivée avec succès.');
+        }
+
         // POST /api/annonces/{id}/photos : ajout de photos.
         if ($method === 'POST' && count($parts) === 3 && ($parts[2] ?? '') === 'photos') {
             try {
