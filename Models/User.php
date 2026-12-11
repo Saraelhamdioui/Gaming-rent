@@ -20,6 +20,19 @@ final class User
 
         return $stmt->fetch() ?: null;
     }
+
+    public function findByVerifiedRecoveryEmail(string $email): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT * FROM utilisateur
+             WHERE email_recuperation = ?
+               AND email_recuperation_verified_at IS NOT NULL
+             LIMIT 1'
+        );
+        $stmt->execute([$email]);
+        return $stmt->fetch() ?: null;
+    }
+
     // Rechercher un utilisateur par son surnom.
     public function findByNickname(string $surnom): ?array
     {
@@ -37,6 +50,7 @@ final class User
     public function find(int $id): ?array
     {
         $sql = 'SELECT id, nom, prenom, surnom, email,
+                       email_recuperation, email_recuperation_verified_at,
                        telephone, adresse, ville, role,
                        double_auth_active, date_inscription
                 FROM utilisateur

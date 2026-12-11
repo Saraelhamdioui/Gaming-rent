@@ -1,16 +1,23 @@
+<?php
+$baseUrl = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+if ($baseUrl === '/') {
+    $baseUrl = '';
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-base" content="<?= htmlspecialchars($baseUrl, ENT_QUOTES) ?>">
     <title>Inscription | Gaming Rent</title>
-    <link rel="stylesheet" href="/assets/css/auth.css">
-    <script src="/assets/js/auth.js" defer></script>
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/auth.css">
+    <script src="<?= $baseUrl ?>/assets/js/auth.js" defer></script>
 </head>
 <body>
 
 <header class="header">
-    <a href="/" class="logo">Gaming<span>Rent</span></a>
+    <a href="<?= $baseUrl ?>/" class="logo">Gaming<span>Rent</span></a>
 </header>
 
 <main class="auth-container">
@@ -20,7 +27,7 @@
         <h1>Créer un compte</h1>
         <p class="subtitle">Rejoignez la communauté Gaming Rent.</p>
 
-        <form id="register-form" method="POST" action="/api/auth/register">
+        <form id="register-form" method="POST" action="<?= $baseUrl ?>/api/auth/register">
 
             <!-- Type de compte -->
             <fieldset class="role-selection">
@@ -138,7 +145,7 @@
 
         </form>
 
-        <a href="/" class="back-link">Retour à l'accueil</a>
+        <a href="<?= $baseUrl ?>/" class="back-link">Retour à l'accueil</a>
 
     </section>
 

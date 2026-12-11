@@ -6,7 +6,14 @@ final class Router
     // Association des ressources aux contrôleurs disponibles.
     private const CONTROLLERS = [
         'auth' => AuthController::class,
-        'profile' => ProfilController::class
+        'profile' => ProfilController::class,
+        'espace' => EspaceController::class,
+        'annonces' => AnnonceController::class,
+        'catalogue' => CatalogueController::class,
+        'reservations' => ReservationController::class,
+        'messages' => MessagesController::class,
+        'favoris' => FavoriController::class,
+        'premium' => PremiumController::class
     ];
 
     // Récupérer le chemin demandé.

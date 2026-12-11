@@ -7,6 +7,7 @@ const message = document.getElementById('form-message');
 const resend = document.getElementById('resend');
 const title = document.getElementById('auth-title');
 const subtitle = document.getElementById('auth-subtitle');
+const appBase = document.querySelector('meta[name="app-base"]')?.content ?? '';
 let timer;
 
 function showMessage(text, type = 'error') {
@@ -17,7 +18,7 @@ function showMessage(text, type = 'error') {
 
 // L'identité de la préauthentification reste uniquement dans la session PHP.
 async function api(path, data) {
-    const response = await fetch('/api/auth/' + path, {
+    const response = await fetch(`${appBase}/api/auth/${path}`, {
         method: data === undefined ? 'GET' : 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -43,15 +44,9 @@ function countdown(seconds) {
     tick();
 }
 
-function showConnected(user) {
+function showConnected() {
     clearInterval(timer);
-    loginForm.hidden = true;
-    otpForm.hidden = true;
-    connected.hidden = false;
-    title.textContent = 'Connexion réussie';
-    subtitle.textContent = 'Session authentifiée.';
-    document.getElementById('welcome').textContent = `Bienvenue, ${user.surnom} (${user.role}).`;
-    message.hidden = true;
+    location.replace(`${appBase}/`);
 }
 
 loginForm.addEventListener('submit', async event => {
@@ -109,7 +104,7 @@ resend.addEventListener('click', async () => {
 document.getElementById('logout').addEventListener('click', async () => {
     try {
         await api('logout', {});
-        location.replace('/connexion');
+        location.replace(`${appBase}/connexion`);
     } catch (error) {
         showMessage(error.message);
     }

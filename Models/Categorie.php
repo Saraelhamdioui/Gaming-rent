@@ -7,10 +7,15 @@ final class Categorie
     {
     }
 
-    // Toutes les catégories, triées par nom.
+    // Seules les catégories Gaming sont proposées dans les filtres et formulaires.
     public function all(): array
     {
-        return $this->db->query('SELECT id, nom FROM categorie ORDER BY nom')->fetchAll();
+        return $this->db->query(
+            "SELECT id, nom
+             FROM categorie
+             WHERE nom IN ('Jeux de société', 'Jeux vidéo', 'Matériel gaming')
+             ORDER BY nom"
+        )->fetchAll();
     }
 
     // Identifiants valides, pour contrôler le choix de l'utilisateur.

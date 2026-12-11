@@ -1,6 +1,7 @@
 <?php
-declare(strict_types=1);
 
+declare(strict_types=1);
+//AuthController.php vérifie l'adresse e-mail et limite les tentatives.
 require_once __DIR__ . '/../Models/TwoFactorCode.php';
 require_once __DIR__ . '/../Models/AuthRateLimit.php';
 require_once __DIR__ . '/../Models/PasswordReset.php';
@@ -8,6 +9,10 @@ require_once __DIR__ . '/../Services/MailService.php';
 
 final class AuthController extends Controller
 {
+    // Identifie l'action demandée par l'utilisateur.
+    // Vérifie la ressource et la méthode HTTP.
+    // Protège les requêtes POST contre certaines requêtes intersites.
+    // Dirige chaque action vers la méthode correspondante.
     public function handle(string $resource, string $method, array $parts, ?int $id, array $data): void
     {
         if ($resource !== 'auth' || count($parts) !== 2) {
@@ -22,13 +27,27 @@ final class AuthController extends Controller
             }
         }
         switch ($method . ' ' . $parts[1]) {
-            case 'POST register': $this->register($data); break;
-            case 'POST login': $this->login($data); break;
-            case 'POST verify-2fa': $this->verify($data); break;
-            case 'POST resend-2fa': $this->resend(); break;
-            case 'POST forgot-password': $this->forgot($data); break;
-            case 'POST reset-password': $this->reset($data); break;
-            case 'POST change-password': $this->change($data); break;
+            case 'POST register':
+                $this->register($data);
+                break;
+            case 'POST login':
+                $this->login($data);
+                break;
+            case 'POST verify-2fa':
+                $this->verify($data);
+                break;
+            case 'POST resend-2fa':
+                $this->resend();
+                break;
+            case 'POST forgot-password':
+                $this->forgot($data);
+                break;
+            case 'POST reset-password':
+                $this->reset($data);
+                break;
+            case 'POST change-password':
+                $this->change($data);
+                break;
             case 'POST logout':
                 Auth::logout();
                 Response::ok(null, 'Déconnexion réussie.');
@@ -38,6 +57,11 @@ final class AuthController extends Controller
         }
     }
 
+    // Gère l'inscription d'un nouvel utilisateur.
+    // Limite les inscriptions répétées depuis une même adresse IP.
+    // Valide les informations saisies et vérifie leur format.
+    // Vérifie que l'e-mail et le surnom ne sont pas déjà utilisés.
+    // Crée le compte dans la base de données.
     // Conserver les validations et le contrat API de l'inscription déjà testée.
     private function register(array $data): void
     {
@@ -99,6 +123,11 @@ final class AuthController extends Controller
         Response::ok(['id' => $id], 'Compte créé avec succès.', 201);
     }
 
+    // Gère la connexion de l'utilisateur.
+    // Vérifie les informations de connexion.
+    // Limite les tentatives de connexion par IP et par e-mail.
+    // Vérifie le mot de passe avec password_verify().
+    // Si le mot de passe est correct, lance la vérification 2FA.
     private function login(array $data): void
     {
         Auth::start();
@@ -116,7 +145,8 @@ final class AuthController extends Controller
         $limiter = new AuthRateLimit($this->db);
         $limiter->check('login-ip:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 40);
         $limiter->check('login-email:' . $email, 10);
-        $user = (new User($this->db))->findByEmail($email);
+        $users = new User($this->db);
+        $user = $users->findByEmail($email) ?? $users->findByVerifiedRecoveryEmail($email);
         // Hachage factice pour éviter une différence grossière de temps de réponse.
         $hash = $user['mot_de_passe'] ?? '$2y$12$5I0c0AORB2zelayVZP/sG.7/X1aWzw95b8VPCNlypXM6UjjCZuGoO';
         $valid = password_verify($password, $hash);
@@ -126,6 +156,11 @@ final class AuthController extends Controller
         $this->sendCode($user, hash('sha256', $user['mot_de_passe']));
     }
 
+    // Génère un code de vérification 2FA à 6 chiffres.
+    // Enregistre le code dans la base de données.
+    // Envoie le code à l'utilisateur par e-mail.
+    // Crée une session temporaire après l'envoi du code.
+    // L'utilisateur doit saisir ce code pour terminer sa connexion.
     private function sendCode(array $user, string $fingerprint): never
     {
         $id = (int) $user['id'];
@@ -150,6 +185,10 @@ final class AuthController extends Controller
         ], MailService::localMode() ? 'Code de vérification généré.' : 'Code de vérification envoyé.');
     }
 
+    // Vérifie le code 2FA saisi par l'utilisateur.
+    // Limite le nombre de tentatives de vérification.
+    // Si le code est correct, récupère les informations de l'utilisateur
+    // et finalise la connexion.
     private function verify(array $data): void
     {
         $pending = Auth::pending();
@@ -171,6 +210,9 @@ final class AuthController extends Controller
         Response::ok(['user' => $user], 'Authentification réussie.');
     }
 
+    // Permet de renvoyer un nouveau code 2FA.
+    // Vérifie qu'au moins 60 secondes se sont écoulées
+    // depuis l'envoi du précédent code.
     private function resend(): void
     {
         $pending = Auth::pending();
@@ -254,5 +296,4 @@ final class AuthController extends Controller
         Auth::logout();
         Response::ok(null, 'Mot de passe modifié. Reconnectez-vous.');
     }
-
 }

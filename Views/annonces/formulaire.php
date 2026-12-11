@@ -7,14 +7,16 @@
 
     <meta name="csrf-token"
           content="<?= htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="app-base"
+          content="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>">
 
     <title>Annonce | Gaming Rent</title>
 
-    <link rel="stylesheet" href="/assets/css/home.css">
-    <link rel="stylesheet" href="/assets/css/annonces.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
 
-    <script src="/assets/js/common.js" defer></script>
-    <script src="/assets/js/annonce-form.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/common.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/annonce-form.js" defer></script>
 </head>
 
 <body>
@@ -84,7 +86,19 @@
             >
         </label>
 
-        <span></span>
+        <label class="field">
+            Tarif fixe de livraison (MAD)
+            <input
+                type="number"
+                name="frais_livraison"
+                min="0"
+                max="999999.99"
+                step="0.01"
+                value="0"
+                placeholder="Exemple : 30"
+            >
+            <small>Facturé une seule fois si le client choisit la livraison à domicile.</small>
+        </label>
 
         <!-- Date de disponibilité -->
         <label class="field">
@@ -103,6 +117,30 @@
                 type="date"
                 name="date_fin_disponibilite"
             >
+        </label>
+
+        <div class="field wide announcement-type">
+            <span>Type d'annonce *</span>
+            <div class="announcement-type-options">
+                <label class="announcement-type-option">
+                    <input type="radio" name="type_annonce" value="normal" checked>
+                    <span><strong>Normale</strong><small>Annonce classique dans le catalogue</small></span>
+                </label>
+                <label class="announcement-type-option">
+                    <input type="radio" name="type_annonce" value="premium">
+                    <span><strong>Premium</strong><small>Mise en avant pendant une durée choisie</small></span>
+                </label>
+            </div>
+            <small id="announcement-type-note">Vous pourrez choisir une durée pour une annonce Premium.</small>
+        </div>
+
+        <label id="premium-duration-field" class="field wide" hidden>
+            Durée de mise en avant Premium
+            <select name="duree_premium">
+                <option value="7">7 jours</option>
+                <option value="15">15 jours</option>
+                <option value="30">30 jours</option>
+            </select>
         </label>
 
         <!-- Photos -->
@@ -143,7 +181,7 @@
 
             <a
                 class="button outline"
-                href="/mes-annonces"
+                href="<?= $baseUrl ?>/mes-annonces"
             >
                 Annuler
             </a>

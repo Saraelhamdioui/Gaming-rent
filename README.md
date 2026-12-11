@@ -77,6 +77,10 @@ composer install
 - Démarrer MySQL.
 - Accéder à phpMyAdmin.
 - Importer le fichier `Database/schema.sql` pour une nouvelle installation.
+- Pour une base déjà créée, exécuter `Database/reservation-module-upgrade.sql`.
+- Exécuter également `Database/recovery-email-upgrade.sql` pour activer l’adresse e-mail de récupération.
+- Exécuter `Database/messaging-upgrade.sql` pour activer les conversations et messages.
+- Exécuter `Database/delivery-fee-upgrade.sql` pour activer le tarif fixe de livraison par annonce.
 - Vérifier les paramètres dans `Config/database.php`.
 
 Nom de la base de données : `gamingrent`.
