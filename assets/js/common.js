@@ -2,6 +2,7 @@
 
 // Outils partagés par les pages du module annonces.
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+const appBase = document.querySelector('meta[name="app-base"]')?.content ?? '';
 
 // Appel de l'API : JSON ou FormData, jeton CSRF sur les écritures.
 async function api(method, url, body) {
@@ -17,9 +18,10 @@ async function api(method, url, body) {
         options.body = JSON.stringify(body);
     }
 
-    const response = await fetch(url, options);
+    const apiUrl = url.startsWith('/') ? `${appBase}${url}` : url;
+    const response = await fetch(apiUrl, options);
     if (response.status === 401) {
-        location.replace('/connexion');
+        location.replace(`${appBase}/connexion`);
         throw new Error('Session expirée.');
     }
     const result = await response.json();
@@ -77,7 +79,13 @@ function annonceCard(annonce, actions = []) {
         el('h3', { textContent: annonce.nom }),
         el('div', { className: 'meta', textContent: `${annonce.categorie} · ${annonce.ville}` }),
         el('div', { className: 'meta', textContent: availabilityText(annonce) }),
-        el('div', { className: 'price', textContent: formatPrice(annonce.prix_jour) })
+        el('div', { className: 'price', textContent: formatPrice(annonce.prix_jour) }),
+        el('div', {
+            className: 'meta',
+            textContent: Number(annonce.frais_livraison) > 0
+                ? `Livraison à domicile : ${Number(annonce.frais_livraison).toLocaleString('fr-FR')} MAD / réservation`
+                : 'Retrait sur place gratuit'
+        })
     );
     if (annonce.statut === 'archivee') {
         body.prepend(el('span', { className: 'badge archived', textContent: 'Archivée' }));

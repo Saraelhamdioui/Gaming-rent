@@ -1,15 +1,20 @@
-
+<?php
+$baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+$user = Auth::user();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-base" content="<?= htmlspecialchars($baseUrl, ENT_QUOTES) ?>">
+    <meta name="app-role" content="<?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?>">
     <meta name="csrf-token" content="<?= htmlspecialchars(Csrf::token(), ENT_QUOTES) ?>">
 
     <title>Catalogue | Gaming Rent</title>
 
-    <link rel="stylesheet" href="/assets/css/home.css">
-    <link rel="stylesheet" href="/assets/css/annonces.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
 
     <link
         rel="stylesheet"
@@ -21,8 +26,8 @@
         defer
     ></script>
 
-    <script src="/assets/js/common.js" defer></script>
-    <script src="/assets/js/catalogue.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/common.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/catalogue.js" defer></script>
 </head>
 
 <body>
