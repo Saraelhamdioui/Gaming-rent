@@ -29,6 +29,7 @@ $avatarInitials = strtoupper(substr($user['prenom'], 0, 1) . substr($user['nom']
         <a class="space-brand" href="<?= $baseUrl ?>/">Game<span>Rent</span></a>
         <a href="<?= $baseUrl ?>/">Accueil</a>
         <a href="<?= $baseUrl ?>/espace">Mon espace</a>
+        <?php require __DIR__ . '/../partials/space-search.php'; ?>
         <span class="space-top-account"><?= $escape($user['surnom']) ?></span>
     </nav>
 </header>
