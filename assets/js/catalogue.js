@@ -4,6 +4,7 @@ const filtersForm = document.getElementById('filters');
 const resultsBox = document.getElementById('results');
 const countBox = document.getElementById('results-count');
 const messageBox = document.getElementById('message');
+const appRole = document.querySelector('meta[name="app-role"]')?.content ?? '';
 let map;
 let markers;
 
@@ -46,7 +47,22 @@ function showOnMap(annonces) {
 }
 
 function showList(annonces) {
-    resultsBox.replaceChildren(...annonces.map(annonce => annonceCard(annonce)));
+    resultsBox.replaceChildren(...annonces.map(annonce => {
+        if (appRole !== 'client') {
+            return annonceCard(annonce);
+        }
+        const reserveLink = el('a', {
+            className: 'button primary small',
+            href: `${appBase}/reserver?annonce_id=${encodeURIComponent(annonce.annonce_id)}`,
+            textContent: 'Réserver',
+        });
+        const messageLink = el('a', {
+            className: 'button outline small',
+            href: `${appBase}/espace?annonce_id=${encodeURIComponent(annonce.annonce_id)}#messages`,
+            textContent: 'Contacter le partenaire',
+        });
+        return annonceCard(annonce, [messageLink, reserveLink]);
+    }));
     countBox.textContent = `${annonces.length} annonce(s)`;
     if (annonces.length === 0) {
         resultsBox.append(el('p', { className: 'meta', textContent: 'Aucune annonce ne correspond à votre recherche.' }));

@@ -1,8 +1,11 @@
 <?php
+//gère les sessions et l'authentification
 declare(strict_types=1);
 
 final class Auth
 {
+    // Démarre une session sécurisée pour identifier l'utilisateur.
+    // Configure le cookie de session pour limiter les risques de vol de session.
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -20,6 +23,10 @@ final class Auth
         session_start();
     }
 
+    // Récupère l'utilisateur connecté depuis la session.
+    // Vérifie que le mot de passe et le rôle de l'utilisateur
+    // n'ont pas changé depuis sa connexion.
+    // Si une vérification échoue, la session est fermée.
     public static function user(): ?array
     {
         self::start();
@@ -40,6 +47,8 @@ final class Auth
         return $current;
     }
 
+    // Vérifie que l'utilisateur est authentifié.
+    // Si aucune session valide n'existe, retourne une erreur 401.
     public static function requireUser(): array
     {
         $user = self::user();
@@ -49,6 +58,8 @@ final class Auth
         return $user;
     }
 
+    // Vérifie que l'utilisateur connecté possède l'un des rôles autorisés.
+    // Si son rôle n'est pas autorisé, retourne une erreur 403.
     public static function requireRole(array $roles): array
     {
         $user = self::requireUser();
@@ -67,6 +78,8 @@ final class Auth
         return is_string($hash) ? hash('sha256', $hash) : null;
     }
 
+    // Crée une session temporaire après la vérification du mot de passe.
+    // Il doit valider le code de vérification 2FA.
     // Le mot de passe seul ne crée jamais une session authentifiée.
     public static function beginPending(int $userId, int $codeId, string $fingerprint): void
     {
@@ -82,6 +95,9 @@ final class Auth
         ];
     }
 
+    // Récupère la session temporaire de vérification 2FA.
+    // Vérifie que la session n'a pas expiré et que le mot de passe
+    // n'a pas changé depuis le début de l'authentification.
     public static function pending(): array
     {
         self::start();
@@ -97,6 +113,8 @@ final class Auth
         return $pending;
     }
 
+    // Compte les tentatives de saisie incorrectes du code 2FA.
+    // Après 5 tentatives échouées, la session temporaire est supprimée.
     public static function failedCode(): void
     {
         self::start();
@@ -108,6 +126,9 @@ final class Auth
         Response::error('Code invalide ou expiré.', 401);
     }
 
+    // Finalise la connexion après la vérification du code 2FA.
+    // Régénère l'identifiant de session et enregistre les informations
+    // de l'utilisateur sans stocker son mot de passe.
     public static function login(array $user, string $fingerprint): void
     {
         self::start();
@@ -118,6 +139,9 @@ final class Auth
         $_SESSION['password_fingerprint'] = $fingerprint;
     }
 
+    // Déconnecte l'utilisateur.
+    // Supprime les données de session, expire le cookie
+    // et détruit la session côté serveur.
     public static function logout(): void
     {
         self::start();

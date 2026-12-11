@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
-
+//PasswordReset.php crée un token sécurisé, stocke son hash et définit une expiration de 15 minutes.
 final class PasswordReset
 {
+    // Initialise le modèle avec la connexion PDO à la base de données.
     public function __construct(private PDO $db) {}
 
-    // Le verrou sur l'utilisateur sérialise les changements de mot de passe.
+    // Verrouille temporairement la ligne de l'utilisateur dans la base.
+    // Ce verrou évite que plusieurs opérations modifient simultanément
+    // le mot de passe du même utilisateur.
     private function lockUser(int $id): ?string
     {
         $stmt = $this->db->prepare('SELECT mot_de_passe FROM utilisateur WHERE id = ? FOR UPDATE');
@@ -14,6 +17,10 @@ final class PasswordReset
         return is_string($hash) ? $hash : null;
     }
 
+    // Génère un token aléatoire sécurisé pour la récupération du mot de passe.
+    // Stocke uniquement le hash du token dans la base de données.
+    // Le token est valable pendant 15 minutes.
+    // Utilise une transaction pour garantir la cohérence des données.
     public function issue(int $id): string
     {
         $token = bin2hex(random_bytes(32));
@@ -32,11 +39,17 @@ final class PasswordReset
         }
     }
 
+    // Invalide un token de récupération en supprimant son hash
+    // de la table password_reset.
     public function invalidate(string $token): void
     {
         $this->db->prepare('DELETE FROM password_reset WHERE token_hash = ?')->execute([hash('sha256', $token)]);
     }
 
+
+    // Enregistre le nouveau mot de passe sous forme de hash sécurisé.
+    // Supprime les anciens tokens de récupération.
+   // Invalide les codes 2FA encore inutilisés de l'utilisateur.
     private function replacePassword(int $id, string $password): void
     {
         $this->db->prepare('UPDATE utilisateur SET mot_de_passe = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
@@ -44,6 +57,10 @@ final class PasswordReset
         $this->db->prepare('UPDATE code_2fa SET utilise = 1 WHERE utilisateur_id = ? AND utilise = 0')->execute([$id]);
     }
 
+    // Vérifie le token de récupération et sa date d'expiration.
+    // Verrouille le compte pour éviter les modifications simultanées.
+    // Supprime le token utilisé et enregistre le nouveau mot de passe.
+    // Retourne true si la réinitialisation réussit, sinon false.
     public function reset(string $token, string $password): bool
     {
         $hash = hash('sha256', $token);
@@ -69,7 +86,11 @@ final class PasswordReset
             throw $e;
         }
     }
-
+    
+    // Permet à un utilisateur connecté de changer son mot de passe.
+    // Vérifie d'abord son ancien mot de passe.
+    // Si celui-ci est correct, enregistre le nouveau mot de passe.
+    // Utilise une transaction pour sécuriser l'opération.
     public function change(int $id, string $old, string $new): bool
     {
         $this->db->beginTransaction();

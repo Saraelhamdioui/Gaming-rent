@@ -15,12 +15,16 @@ private const SELECT_DETAIL = 'SELECT
     c.nom AS categorie,
     o.partenaire_id,
     a.prix_jour,
+    a.frais_livraison,
     a.ville,
     a.latitude,
     a.longitude,
     a.date_disponibilite,
     a.date_fin_disponibilite,
     a.statut,
+    a.premium_debut,
+    a.premium_fin,
+    (a.statut = \'active\' AND a.premium_fin >= CURDATE()) AS est_premium,
     a.date_creation
 FROM annonce a
 JOIN objet o ON o.id = a.objet_id
@@ -82,12 +86,12 @@ JOIN categorie c ON c.id = o.categorie_id';
     public function create(int $objetId, array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO annonce (objet_id, prix_jour, ville, latitude, longitude,
+            'INSERT INTO annonce (objet_id, prix_jour, frais_livraison, ville, latitude, longitude,
                                   date_disponibilite, date_fin_disponibilite)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
-            $objetId, $data['prix_jour'], $data['ville'], $data['latitude'], $data['longitude'],
+            $objetId, $data['prix_jour'], $data['frais_livraison'], $data['ville'], $data['latitude'], $data['longitude'],
             $data['date_disponibilite'], $data['date_fin_disponibilite'],
         ]);
 
@@ -97,12 +101,12 @@ JOIN categorie c ON c.id = o.categorie_id';
     public function update(int $id, array $data): void
     {
         $stmt = $this->db->prepare(
-            'UPDATE annonce SET prix_jour = ?, ville = ?, latitude = ?, longitude = ?,
+            'UPDATE annonce SET prix_jour = ?, frais_livraison = ?, ville = ?, latitude = ?, longitude = ?,
                                 date_disponibilite = ?, date_fin_disponibilite = ?
              WHERE id = ?'
         );
         $stmt->execute([
-            $data['prix_jour'], $data['ville'], $data['latitude'], $data['longitude'],
+            $data['prix_jour'], $data['frais_livraison'], $data['ville'], $data['latitude'], $data['longitude'],
             $data['date_disponibilite'], $data['date_fin_disponibilite'], $id,
         ]);
     }
@@ -152,7 +156,7 @@ JOIN categorie c ON c.id = o.categorie_id';
                         AND (v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= :fin_dispo)';
             $where[] = "NOT EXISTS (SELECT 1 FROM reservation r
                         WHERE r.annonce_id = v.annonce_id
-                          AND r.statut IN ('en_attente', 'confirmee')
+                          AND r.statut IN ('en_attente', 'confirmee', 'en_cours')
                           AND r.date_debut <= :fin_resa AND r.date_fin >= :debut_resa)";
             $params += [
                 ':debut_dispo' => $f['date_debut'], ':fin_dispo' => $fin,

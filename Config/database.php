@@ -9,7 +9,7 @@ final class Database
     {
         if (self::$connection === null) {
             $host = getenv('DB_HOST') ?: '127.0.0.1';
-            $port = getenv('DB_PORT') ?: '3306';
+            $port = getenv('DB_PORT') ?: '3307';
             $name = getenv('DB_NAME') ?: 'gamingrent';
             $user = getenv('DB_USER') ?: 'root';
             $pass = getenv('DB_PASS') ?: '';
