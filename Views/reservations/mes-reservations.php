@@ -29,6 +29,7 @@ if ($baseUrl === '/') {
             <a class="space-brand" href="<?= $baseUrl ?>/">Game<span>Rent</span></a>
             <a href="<?= $baseUrl ?>/">Accueil</a>
             <a href="<?= $baseUrl ?>/espace">Mon espace</a>
+            <?php require __DIR__ . '/../partials/space-search.php'; ?>
             <span class="space-top-account"><?= htmlspecialchars($user['surnom'], ENT_QUOTES) ?></span>
         </nav>
     </header>
@@ -103,10 +104,7 @@ if ($baseUrl === '/') {
             <a class="space-brand" href="<?= $baseUrl ?>/">Game<span>Rent</span></a>
             <a href="<?= $baseUrl ?>/">Accueil</a>
             <a href="<?= $baseUrl ?>/#univers">Catégories</a>
-            <form action="<?= $baseUrl ?>/annonces" method="get" role="search">
-                <label class="visually-hidden" for="client-space-search">Rechercher</label>
-                <input id="client-space-search" name="q" type="search" placeholder="Rechercher...">
-            </form>
+            <?php require __DIR__ . '/../partials/space-search.php'; ?>
             <a class="space-bell" href="<?= $baseUrl ?>/espace#notifications" aria-label="Mes notifications">♧</a>
             <a class="space-top-account" href="<?= $baseUrl ?>/espace#profil">Mon profil</a>
         </nav>
