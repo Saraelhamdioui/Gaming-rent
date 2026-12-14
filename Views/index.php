@@ -195,6 +195,7 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/homepage.css">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/hero-galaxy.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/search-beam.css">
     <script src="<?= $baseUrl ?>/assets/js/homepage.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/hero-galaxy.js" defer></script>
 </head>
@@ -219,7 +220,7 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
         <form class="home-nav-search" action="<?= $catalogueUrl ?>" method="get" role="search">
             <label class="visually-hidden" for="nav-query">Rechercher dans le catalogue</label>
             <input id="nav-query" type="search" name="q" placeholder="Rechercher un jeu, une console..." maxlength="100">
-            <button type="submit" aria-label="Rechercher"><span aria-hidden="true">⌕</span></button>
+            <button class="search-beam" type="submit" aria-label="Rechercher"><span aria-hidden="true">⌕</span></button>
         </form>
         <div class="nav-actions">
             <?php if ($user): ?>
