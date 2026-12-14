@@ -83,6 +83,9 @@ final class AuthController extends Controller
         if (!Validator::password($data['mot_de_passe'] ?? null)) {
             $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères et ne pas dépasser 72 octets.';
         }
+        if (!isset($errors['surnom']) && ContactPrivacy::containsContactDetails($data['surnom'])) {
+            $errors['surnom'] = 'Le surnom ne doit pas contenir de coordonnées.';
+        }
         $role = $data['role'] ?? 'client';
         if (!in_array($role, ['client', 'partenaire'], true)) {
             $errors['role'] = 'Type de compte non autorisé.';
@@ -152,6 +155,9 @@ final class AuthController extends Controller
         $valid = password_verify($password, $hash);
         if (!$user || !$valid) {
             Response::error('Email ou mot de passe incorrect.', 401);
+        }
+        if (!($user['actif'] ?? true)) {
+            Response::error('Ce compte est désactivé.', 403);
         }
         $this->sendCode($user, hash('sha256', $user['mot_de_passe']));
     }

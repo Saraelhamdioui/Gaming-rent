@@ -177,11 +177,33 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
     <meta name="app-base" content="<?= $escape($baseUrl) ?>">
     <meta name="csrf-token" content="<?= $escape(Csrf::token()) ?>">
     <title>Gaming Rent — Louez, jouez, profitez</title>
+    <script>
+        // Splash d'intro : accueil uniquement, une seule fois par session (hors ancre et « réduire les animations »).
+        (function () {
+            try {
+                var d = document.documentElement;
+                if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                if (sessionStorage.getItem('gr-splash-seen') === '1') return;
+                sessionStorage.setItem('gr-splash-seen', '1');
+                d.className += ' gr-splash-pending gr-splash-hold';
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/splash.css">
+    <script src="<?= $baseUrl ?>/assets/js/splash.js" defer></script>
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/homepage.css">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/hero-galaxy.css">
     <script src="<?= $baseUrl ?>/assets/js/homepage.js" defer></script>
+    <script src="<?= $baseUrl ?>/assets/js/hero-galaxy.js" defer></script>
 </head>
 <body>
+<div class="fluid-bg" aria-hidden="true">
+    <canvas class="fluid-canvas"></canvas>
+    <div class="fluid-grain"></div>
+    <div class="fluid-overlay"></div>
+</div>
 <header class="site-header home-header">
     <nav class="shell nav" aria-label="Navigation principale">
         <a class="brand" href="<?= $baseUrl ?>/" aria-label="Gaming Rent, accueil">
@@ -214,7 +236,7 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
                             <?php endif; ?>
                         </summary>
                         <div class="home-notification-popover">
-                            <h2>Notifications</h2>
+                            <h2><a href="<?= $baseUrl ?>/notifications">Notifications</a></h2>
                             <?php if ($notifications === []): ?>
                                 <p>Vous êtes à jour.</p>
                             <?php else: ?>
@@ -252,17 +274,21 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
 <main class="shell home-main">
     <section class="hero<?= $user ? ' hero-authenticated' : '' ?>" aria-labelledby="hero-title">
         <div class="hero-copy">
-            <div class="eyebrow"><span></span> LOCATION ENTRE PARTICULIERS</div>
-            <h1 id="hero-title">Louez.<br>Jouez.<br><em>Profitez.</em></h1>
-            <p>Consoles, jeux et accessoires. Votre prochain univers gaming commence ici.</p>
-            <div class="hero-actions">
+            <div class="eyebrow hero-eyebrow hero-anim" style="--d:.15s"><span></span> LOCATION ENTRE PARTICULIERS</div>
+            <h1 id="hero-title">
+                <span class="hero-line"><span class="hero-anim" style="--d:.3s">Louez.</span></span>
+                <span class="hero-line"><span class="hero-anim" style="--d:.45s">Jouez.</span></span>
+                <span class="hero-line"><span class="hero-anim" style="--d:.6s"><em>Profitez.</em></span></span>
+            </h1>
+            <p class="hero-text hero-anim" style="--d:.85s">Consoles, jeux et accessoires. Votre prochain univers gaming commence ici.</p>
+            <div class="hero-actions hero-anim" style="--d:1s">
                 <a class="button primary" href="#univers">Explorer les univers <span aria-hidden="true">↓</span></a>
                 <a class="button outline" href="<?= $user ? $baseUrl . '/espace' : $baseUrl . '/inscription' ?>">
                     <?= $user ? 'Mon espace' : 'Nous rejoindre' ?>
                 </a>
             </div>
         </div>
-        <div class="hero-art" aria-hidden="true">
+        <div class="hero-art hero-anim" style="--d:.5s" aria-hidden="true">
             <svg viewBox="0 0 640 550" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <linearGradient id="pad" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fbf9ff"/><stop offset=".55" stop-color="#c9bced"/><stop offset="1" stop-color="#8979ba"/></linearGradient>

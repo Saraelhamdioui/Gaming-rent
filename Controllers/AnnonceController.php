@@ -99,7 +99,11 @@ final class AnnonceController extends Controller
         }
 
         if ($method === 'POST' && count($parts) === 3 && ($parts[2] ?? '') === 'reactivate') {
+            if ($this->annonces->isBlocked($id)) {
+                Response::error('Cette annonce a été bloquée par l’administration.', 403);
+            }
             $this->annonces->setStatut($id, 'active');
+            Notification::safeAnnounce($this->db, $id, 'ajout');
             Response::ok(null, 'Annonce réactivée avec succès.');
         }
 
@@ -107,6 +111,7 @@ final class AnnonceController extends Controller
         if ($method === 'POST' && count($parts) === 3 && ($parts[2] ?? '') === 'photos') {
             try {
                 $this->service->addPhotos($annonce, $_FILES['photos'] ?? []);
+                Notification::safeAnnounce($this->db, $id, 'modification');
             } catch (InvalidArgumentException $exception) {
                 Response::error($exception->getMessage(), 422);
             }

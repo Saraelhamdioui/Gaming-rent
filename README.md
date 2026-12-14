@@ -80,6 +80,7 @@ composer install
 - Pour une base déjà créée, exécuter `Database/reservation-module-upgrade.sql`.
 - Exécuter également `Database/recovery-email-upgrade.sql` pour activer l’adresse e-mail de récupération.
 - Exécuter `Database/messaging-upgrade.sql` pour activer les conversations et messages.
+- Exécuter `Database/fiche-client-upgrade.sql` pour les statistiques de la fiche client.
 - Exécuter `Database/delivery-fee-upgrade.sql` pour activer le tarif fixe de livraison par annonce.
 - Vérifier les paramètres dans `Config/database.php`.
 
@@ -135,3 +136,9 @@ et la séparation des responsabilités.
 
 Le mode debug et la journalisation des codes doivent être
 désactivés en production. Le déploiement nécessite HTTPS.
+
+## Avis, notifications et administration
+- Base existante : sauvegarder, puis exécuter une seule fois `Database/fiche-client-upgrade.sql` (si pas déjà fait) et `Database/sara-module-upgrade.sql`.
+- Administrateur : `php scripts/creer_admin.php email mot_de_passe surnom`, puis ouvrir `/admin`.
+- Tâches automatiques (publication des avis, rappels, e-mails de notification) : planifier `php scripts/traitements.php` toutes les 15 minutes (Planificateur de tâches Windows ou cron).
+- Ce script a besoin de `SMTP_USER`, `SMTP_PASS` et `APP_URL` définis comme variables permanentes de l’utilisateur qui l’exécute (`APP_URL` en `https://`, sauf avec `APP_DEBUG=1`).

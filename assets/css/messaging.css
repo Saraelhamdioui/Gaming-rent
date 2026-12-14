@@ -51,3 +51,5 @@
     .space-messages-section .messages-inbox { max-height: none; }
     .space-messages-section .messages-thread { min-height: 0; }
 }
+.messages-context { white-space: pre-line; }
+.messages-context a { text-decoration: underline; }

@@ -52,7 +52,7 @@ final class User
         $sql = 'SELECT id, nom, prenom, surnom, email,
                        email_recuperation, email_recuperation_verified_at,
                        telephone, adresse, ville, role,
-                       double_auth_active, date_inscription
+                       double_auth_active, date_inscription, actif
                 FROM utilisateur
                 WHERE id = ?';
 

@@ -120,6 +120,24 @@ final class MailService
         return true;
     }
 
+    // Courriel contenant un lien vers une page de l'application.
+    public static function sendAppLink(string $recipient, string $subject, string $text, string $path): bool
+    {
+        $base = getenv('APP_URL') ?: (APP_DEBUG ? 'http://localhost:8001' : '');
+        if (!filter_var($base, FILTER_VALIDATE_URL) || (!APP_DEBUG && !str_starts_with($base, 'https://'))) {
+            throw new RuntimeException('APP_URL invalide.');
+        }
+        $link = rtrim($base, '/') . '/' . $path;
+        if (self::localMode()) {
+            if (!self::writeLog($recipient, $subject . ' ' . $link)) {
+                throw new RuntimeException('Journal local inaccessible.');
+            }
+            return false;
+        }
+        self::send($recipient, 'Gaming Rent - ' . $subject, $text . "\n" . $link);
+        return true;
+    }
+
     private static function send(string $recipient, string $subject, string $body): void
     {
         $autoload = dirname(__DIR__) . '/vendor/autoload.php';
@@ -162,10 +180,13 @@ final class MailService
 
     private static function canLog(): bool
     {
-        return APP_DEBUG && PHP_SAPI === 'cli-server'
-            && getenv('MAIL_LOG_CODES') === '1'
+        if (!APP_DEBUG || getenv('MAIL_LOG_CODES') !== '1') {
+            return false;
+        }
+        // En ligne de commande (tâches planifiées), l'exécution est locale par nature.
+        return PHP_SAPI === 'cli' || (PHP_SAPI === 'cli-server'
             && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
-            && in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1', '::1'], true);
+            && in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1', '::1'], true));
     }
 
     private static function writeLog(string $recipient, string $code): bool

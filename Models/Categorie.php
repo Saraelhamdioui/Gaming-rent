@@ -13,7 +13,7 @@ final class Categorie
         return $this->db->query(
             "SELECT id, nom
              FROM categorie
-             WHERE nom IN ('Jeux de société', 'Jeux vidéo', 'Matériel gaming')
+             WHERE actif = TRUE
              ORDER BY nom"
         )->fetchAll();
     }

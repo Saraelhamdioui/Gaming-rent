@@ -78,6 +78,7 @@ $deliveryStatus = [
         <span class="space-role"><?= $isClient ? 'Client' : 'Partenaire' ?></span>
         <nav aria-label="Navigation de mon espace">
             <?php if ($isClient): ?>
+                <a href="<?= $baseUrl ?>/reclamations">Réclamations</a>
                 <a href="#profil" data-client-tab="profil">Mon profil</a>
                 <a href="<?= $baseUrl ?>/mes-reservations" data-client-tab="reservations">Mes réservations</a>
                 <a href="#messages">Messages</a>
@@ -90,6 +91,7 @@ $deliveryStatus = [
                 <a href="<?= $baseUrl ?>/mes-reservations">Mes locations</a>
                 <a href="#messages">Messages</a>
                 <a href="<?= $baseUrl ?>/mes-avis">Mes avis</a>
+                <a href="<?= $baseUrl ?>/reclamations">Réclamations</a>
                 <a href="#profil">Mon profil</a>
                 <a href="#parametres">Paramètres</a>
             <?php endif; ?>
@@ -144,6 +146,7 @@ $deliveryStatus = [
                     <div>
                         <p class="space-eyebrow">ACTUALITÉS DE VOS ANNONCES</p>
                         <h2>Mes notifications</h2>
+                        <a class="space-text-link" href="<?= $baseUrl ?>/notifications">Gérer mes abonnements et notifications</a>
                     </div>
                 </div>
                 <?php if ($notifications === []): ?>
@@ -194,6 +197,7 @@ $deliveryStatus = [
                     <div>
                         <p class="space-eyebrow">GAMING RENT · MON ESPACE</p>
                         <h2>Mon profil</h2>
+                        <a class="space-text-link" href="<?= $baseUrl ?>/fiche-client?id=<?= (int) $user['id'] ?>">Voir ma fiche client</a>
                         <p class="space-profile-subtitle" id="profile-role">Chargement du compte…</p>
                     </div>
                 </div>
@@ -371,7 +375,7 @@ $deliveryStatus = [
                             <tbody>
                                 <?php foreach ($locations as $location): ?>
                                     <tr>
-                                        <td><?= $escape($location['client_prenom'] . ' ' . $location['client_nom']) ?></td>
+                                        <td><?= $escape($location['coordonnees_visibles'] ? $location['client_prenom'] . ' ' . $location['client_nom'] : $location['client_surnom']) ?></td>
                                         <td><?= $escape($location['objet']) ?></td>
                                         <td><?= date('d/m/Y', strtotime($location['date_debut'])) ?> – <?= date('d/m/Y', strtotime($location['date_fin'])) ?></td>
                                         <td><span class="space-status status-<?= $escape($location['statut']) ?>"><?= $escape($reservationStatus[$location['statut']] ?? $location['statut']) ?></span></td>
@@ -401,9 +405,15 @@ $deliveryStatus = [
                                                 </div>
                                                 <div class="space-detail-client">
                                                     <h3>Informations du client</h3>
-                                                    <p><strong>Nom :</strong> <?= $escape($location['client_prenom'] . ' ' . $location['client_nom']) ?> (<?= $escape($location['client_surnom']) ?>)</p>
-                                                    <p><strong>E-mail :</strong> <?= $escape($location['client_email']) ?></p>
-                                                    <p><strong>Téléphone :</strong> <?= $escape($location['client_telephone'] ?: 'Non renseigné') ?></p>
+                                                    <?php if ($location['coordonnees_visibles']): ?>
+                                                        <p><strong>Nom :</strong> <?= $escape($location['client_prenom'] . ' ' . $location['client_nom']) ?> (<?= $escape($location['client_surnom']) ?>)</p>
+                                                        <p><strong>E-mail :</strong> <?= $escape($location['client_email']) ?></p>
+                                                        <p><strong>Téléphone :</strong> <?= $escape($location['client_telephone'] ?: 'Non renseigné') ?></p>
+                                                    <?php else: ?>
+                                                        <p><strong>Pseudo :</strong> <?= $escape($location['client_surnom']) ?></p>
+                                                        <p>Les coordonnées sont disponibles uniquement pour une réservation confirmée.</p>
+                                                    <?php endif; ?>
+                                                    <p><a class="space-text-link" href="<?= $baseUrl ?>/fiche-client?id=<?= (int) $location['client_id'] ?>">Voir la fiche client</a></p>
                                                     <p><strong>Mode de remise :</strong> <?= $location['livraison'] ? 'Livraison' : 'Retrait sur place' ?></p>
                                                     <p><strong>État de remise :</strong> <?= $escape($deliveryStatus[$location['etat_remise'] ?? 'a_preparer'] ?? 'À préparer') ?></p>
                                                     <?php if ($location['livraison'] && $location['adresse_livraison']): ?>
@@ -411,6 +421,8 @@ $deliveryStatus = [
                                                     <?php endif; ?>
                                                 </div>
                                                 <div class="space-detail-actions">
+                                                    <a class="p3-action" href="<?= $baseUrl ?>/espace?reservation_id=<?= (int) $location['id'] ?>#messages">Contacter</a>
+                                                    <?php if ($location['statut'] === 'terminee' || ($location['statut'] === 'en_cours' && $location['date_fin'] < date('Y-m-d'))): ?><a class="p3-action" href="<?= $baseUrl ?>/evaluer?reservation=<?= (int) $location['id'] ?>">Évaluer</a><?php endif; ?>
                                                     <?php if ($location['statut'] === 'en_attente'): ?>
                                                         <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="confirmee">Confirmer</button>
                                                         <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="refusee">Refuser</button>

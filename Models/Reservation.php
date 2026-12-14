@@ -40,7 +40,7 @@ final class Reservation
         $stmt = $this->db->prepare($this->selectList(true) .
             ' WHERE p.id = ? ORDER BY r.date_creation DESC');
         $stmt->execute([$partnerId]);
-        return $stmt->fetchAll();
+        return array_map([ContactPrivacy::class, 'forPartner'], $stmt->fetchAll());
     }
 
     public function calendarForPartner(int $partnerId): array

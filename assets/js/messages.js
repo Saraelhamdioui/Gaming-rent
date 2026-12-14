@@ -14,7 +14,15 @@
     const notice = document.getElementById('messages-notice');
     const query = new URLSearchParams(location.search);
     let activeConversationId = null;
-    let pendingAnnouncement = null;
+    let pendingStart = null;
+    const reservationStatuses = {
+        en_attente: 'En attente',
+        confirmee: 'Confirmée',
+        en_cours: 'En cours',
+        terminee: 'Terminée',
+        refusee: 'Refusée',
+        annulee: 'Annulée',
+    };
 
     async function request(method, path, body) {
         const headers = { Accept: 'application/json' };
@@ -56,6 +64,29 @@
         }
     }
 
+    function formatDate(value) {
+        return value.split('-').reverse().join('/');
+    }
+
+    function contextText(subject) {
+        const reservations = (subject.reservations ?? []).map((reservation) =>
+            `Réservation du ${formatDate(reservation.date_debut)} au ${formatDate(reservation.date_fin)}`
+            + ` · ${reservationStatuses[reservation.statut] ?? reservation.statut}`);
+        return [`À propos de « ${subject.objet} » · Conversation avec ${subject.correspondant}`, ...reservations]
+            .join('\n');
+    }
+
+    function showContext(subject) {
+        threadContext.textContent = contextText(subject);
+        if (role !== 'partenaire' || !subject.client_id) {
+            return;
+        }
+        const link = document.createElement('a');
+        link.href = `${appBase}/fiche-client?id=${encodeURIComponent(subject.client_id)}`;
+        link.textContent = 'Voir la fiche client';
+        threadContext.append('\n', link);
+    }
+
     function renderConversations(conversations) {
         if (conversations.length === 0) {
             showEmpty(conversationList, 'Aucune conversation pour le moment.');
@@ -87,9 +118,9 @@
 
     function renderThread(thread) {
         activeConversationId = Number(thread.id);
-        pendingAnnouncement = null;
+        pendingStart = null;
         threadTitle.textContent = thread.objet;
-        threadContext.textContent = `À propos de « ${thread.objet} » · Conversation avec ${thread.correspondant}`;
+        showContext(thread);
         if (thread.messages.length === 0) {
             showEmpty(threadMessages, 'Écrivez le premier message de cette conversation.');
         } else {
@@ -126,12 +157,12 @@
         }
     }
 
-    function prepareNewConversation(announcement) {
+    function prepareNewConversation(subject, payload) {
         activeConversationId = null;
-        pendingAnnouncement = announcement;
-        threadTitle.textContent = `Contacter ${announcement.partenaire}`;
-        threadContext.textContent = `À propos de : ${announcement.objet}`;
-        showEmpty(threadMessages, 'Votre message sera envoyé au partenaire avant la réservation.');
+        pendingStart = payload;
+        threadTitle.textContent = `Contacter ${subject.correspondant}`;
+        showContext(subject);
+        showEmpty(threadMessages, 'Écrivez le premier message de cette conversation.');
         messageForm.hidden = false;
         focusComposer();
     }
@@ -146,13 +177,13 @@
         const button = messageForm.querySelector('button[type="submit"]');
         button.disabled = true;
         try {
-            if (!activeConversationId && !pendingAnnouncement) {
-                throw new Error('Démarrez une discussion depuis la page d’une annonce.');
+            if (!activeConversationId && !pendingStart) {
+                throw new Error('Démarrez une discussion depuis une annonce ou une réservation.');
             }
             const result = activeConversationId
                 ? await request('POST', `/api/messages/${activeConversationId}`, { message: content })
                 : await request('POST', '/api/messages', {
-                    annonce_id: pendingAnnouncement.annonce_id,
+                    ...pendingStart,
                     message: content,
                 });
             messageInput.value = '';
@@ -167,6 +198,14 @@
         }
     });
 
+    async function openStart(subject, payload) {
+        if (subject.conversation_id) {
+            await selectConversation(Number(subject.conversation_id));
+        } else {
+            prepareNewConversation(subject, payload);
+        }
+    }
+
     async function initialize() {
         const listResult = await request('GET', '/api/messages');
         renderConversations(listResult.data);
@@ -177,14 +216,20 @@
             return;
         }
 
+        const reservationId = Number(query.get('reservation_id'));
+        if (Number.isSafeInteger(reservationId) && reservationId > 0) {
+            const startResult = await request('GET', `/api/messages/reservation/${reservationId}`);
+            await openStart(startResult.data, { reservation_id: reservationId });
+            return;
+        }
+
         const announcementId = Number(query.get('annonce_id'));
         if (Number.isSafeInteger(announcementId) && announcementId > 0 && role === 'client') {
             const startResult = await request('GET', `/api/messages/start/${announcementId}`);
-            if (startResult.data.conversation_id) {
-                await selectConversation(Number(startResult.data.conversation_id));
-            } else {
-                prepareNewConversation(startResult.data);
-            }
+            await openStart(
+                { ...startResult.data, correspondant: startResult.data.partenaire },
+                { annonce_id: announcementId }
+            );
             return;
         }
 

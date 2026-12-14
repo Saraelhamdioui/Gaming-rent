@@ -287,11 +287,43 @@ function clientReservationDialog(reservation) {
 
     const actions = document.createElement('div');
     actions.className = 'space-detail-actions';
+    addContactLink(actions, reservation.id);
+    addReviewLink(actions, reservation);
     if (canCancelReservation(reservation)) {
         addStatusButton(actions, reservation.id, 'annulee', 'Annuler la réservation');
     }
     dialog.append(heading, product, actions);
     return dialog;
+}
+
+function clientProfileLink(clientId) {
+    const link = document.createElement('a');
+    link.className = 'space-text-link';
+    link.href = `${appBase}/fiche-client?id=${encodeURIComponent(clientId)}`;
+    link.textContent = 'Voir la fiche client';
+    return link;
+}
+
+function addReviewLink(container, reservation) {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const ended = reservation.statut === 'terminee'
+        || (reservation.statut === 'en_cours' && reservation.date_fin < today);
+    if (!ended) {
+        return;
+    }
+    const link = document.createElement('a');
+    link.className = 'p3-action';
+    link.href = `${appBase}/evaluer?reservation=${encodeURIComponent(reservation.id)}`;
+    link.textContent = 'Évaluer';
+    container.append(link);
+}
+
+function addContactLink(container, reservationId) {
+    const link = document.createElement('a');
+    link.className = 'p3-action';
+    link.href = `${appBase}/espace?reservation_id=${encodeURIComponent(reservationId)}#messages`;
+    link.textContent = 'Contacter';
+    container.append(link);
 }
 
 function formatDate(value) {
@@ -460,21 +492,27 @@ function partnerReservationDialog(reservation) {
         || reservation.client_surnom
         || 'Client';
     [
-        `Nom : ${fullName}`,
+        reservation.coordonnees_visibles ? `Nom : ${fullName}` : '',
         reservation.client_surnom ? `Pseudo : ${reservation.client_surnom}` : '',
         reservation.client_email ? `E-mail : ${reservation.client_email}` : '',
         reservation.client_telephone ? `Téléphone : ${reservation.client_telephone}` : '',
         reservation.livraison && reservation.adresse_livraison
             ? `Adresse de livraison : ${reservation.adresse_livraison}`
-            : ''
+            : '',
+        reservation.coordonnees_visibles
+            ? ''
+            : 'Les coordonnées sont disponibles uniquement pour une réservation confirmée.'
     ].filter(Boolean).forEach((text) => {
         const detail = document.createElement('p');
         detail.textContent = text;
         client.append(detail);
     });
+    client.append(clientProfileLink(reservation.client_id));
 
     const actions = document.createElement('div');
     actions.className = 'space-detail-actions';
+    addContactLink(actions, reservation.id);
+    addReviewLink(actions, reservation);
     if (reservation.statut === 'en_attente') {
         addStatusButton(actions, reservation.id, 'confirmee', 'Confirmer');
         addStatusButton(actions, reservation.id, 'refusee', 'Refuser');

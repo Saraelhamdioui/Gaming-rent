@@ -46,10 +46,19 @@ function showOnMap(annonces) {
     }
 }
 
+function reviewsLink(annonce) {
+    const note = (value) => (value ? `★ ${Number(value).toFixed(1)}` : 'aucune note');
+    return el('a', {
+        className: 'button outline small',
+        href: `${appBase}/avis-annonce?id=${encodeURIComponent(annonce.annonce_id)}`,
+        textContent: `Objet ${note(annonce.note_objet)} · Partenaire ${note(annonce.note_partenaire)}`,
+    });
+}
+
 function showList(annonces) {
     resultsBox.replaceChildren(...annonces.map(annonce => {
         if (appRole !== 'client') {
-            return annonceCard(annonce);
+            return annonceCard(annonce, [reviewsLink(annonce)]);
         }
         const reserveLink = el('a', {
             className: 'button primary small',
@@ -61,7 +70,7 @@ function showList(annonces) {
             href: `${appBase}/espace?annonce_id=${encodeURIComponent(annonce.annonce_id)}#messages`,
             textContent: 'Contacter le partenaire',
         });
-        return annonceCard(annonce, [messageLink, reserveLink]);
+        return annonceCard(annonce, [reviewsLink(annonce), messageLink, reserveLink]);
     }));
     countBox.textContent = `${annonces.length} annonce(s)`;
     if (annonces.length === 0) {

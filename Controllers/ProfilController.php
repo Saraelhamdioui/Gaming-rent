@@ -68,6 +68,9 @@ final class ProfilController extends Controller
         if ($errors) {
             Response::error('Veuillez vérifier les informations saisies.', 422, $errors);
         }
+        if (isset($changes['surnom']) && ContactPrivacy::containsContactDetails($changes['surnom'])) {
+            Response::error('Le surnom ne doit pas contenir de coordonnées.', 422);
+        }
         if (isset($changes['surnom'])) {
             $existing = $model->findByNickname($changes['surnom']);
             if ($existing && (int) $existing['id'] !== $userId) {

@@ -41,7 +41,10 @@ final class ReservationService
         $stmt = $this->db->prepare(
             "SELECT a.id, a.prix_jour, a.frais_livraison,
                     a.date_disponibilite, a.date_fin_disponibilite
-             FROM annonce a WHERE a.id = ? AND a.statut = 'active' FOR UPDATE"
+             FROM annonce a
+             JOIN objet o ON o.id = a.objet_id
+             JOIN utilisateur p ON p.id = o.partenaire_id AND p.actif = TRUE
+             WHERE a.id = ? AND a.statut = 'active' FOR UPDATE"
         );
         $stmt->execute([$annonceId]);
         $annonce = $stmt->fetch();

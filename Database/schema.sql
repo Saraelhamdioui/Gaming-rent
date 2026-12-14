@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
   adresse VARCHAR(255),
   ville VARCHAR(80),
   role ENUM('client','partenaire','admin') NOT NULL DEFAULT 'client',
+  actif BOOLEAN NOT NULL DEFAULT TRUE,
   double_auth_active BOOLEAN NOT NULL DEFAULT TRUE,
   date_inscription DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_utilisateur_email_recuperation (email_recuperation)
@@ -39,7 +40,8 @@ CREATE TABLE IF NOT EXISTS code_2fa (
 
 CREATE TABLE IF NOT EXISTS categorie (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  nom VARCHAR(80) NOT NULL UNIQUE
+  nom VARCHAR(80) NOT NULL UNIQUE,
+  actif BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS objet (
@@ -61,6 +63,7 @@ CREATE TABLE IF NOT EXISTS annonce (
   ville VARCHAR(80) NOT NULL,
   latitude DECIMAL(9,6),
   longitude DECIMAL(9,6),
+  bloquee BOOLEAN NOT NULL DEFAULT FALSE,
   date_disponibilite DATE NOT NULL,
   date_fin_disponibilite DATE NULL,
   statut ENUM('active','archivee') NOT NULL DEFAULT 'active',
@@ -127,6 +130,7 @@ CREATE TABLE IF NOT EXISTS evaluation (
   note TINYINT NOT NULL CHECK (note BETWEEN 1 AND 5),
   commentaire TEXT,
   date_soumission DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  masque BOOLEAN NOT NULL DEFAULT FALSE,
   visible BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (reservation_id) REFERENCES reservation(id) ON DELETE CASCADE,
   FOREIGN KEY (auteur_id) REFERENCES utilisateur(id),
@@ -158,22 +162,45 @@ CREATE TABLE IF NOT EXISTS notification (
   annonce_id INT NOT NULL,
   type ENUM('ajout','modification') NOT NULL,
   lue BOOLEAN NOT NULL DEFAULT FALSE,
+  email_envoye_le DATETIME NULL,
   date_envoi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
   FOREIGN KEY (annonce_id) REFERENCES annonce(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS rappel_avis (
+  reservation_id INT NOT NULL,
+  utilisateur_id INT NOT NULL,
+  envoye_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (reservation_id, utilisateur_id),
+  FOREIGN KEY (reservation_id) REFERENCES reservation(id) ON DELETE CASCADE,
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS reclamation (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  auteur_id INT NOT NULL,
+  reservation_id INT NULL,
+  sujet VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  statut ENUM('ouverte','en_cours','resolue','rejetee') NOT NULL DEFAULT 'ouverte',
+  reponse TEXT NULL,
+  date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_maj DATETIME NULL,
+  FOREIGN KEY (auteur_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+  FOREIGN KEY (reservation_id) REFERENCES reservation(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE OR REPLACE VIEW vue_fiche_client AS
 SELECT u.id, u.surnom,
-       ROUND(AVG(e.note),2) AS note_moyenne,
-       COUNT(DISTINCT e.id) AS nombre_avis,
-       COUNT(DISTINCT r.id) AS nombre_objets_loues
+       (SELECT ROUND(AVG(e.note),2) FROM evaluation e JOIN reservation r ON r.id=e.reservation_id
+        WHERE r.client_id=u.id AND e.cible='client' AND e.visible=TRUE) AS note_moyenne,
+       (SELECT COUNT(*) FROM evaluation e JOIN reservation r ON r.id=e.reservation_id
+        WHERE r.client_id=u.id AND e.cible='client' AND e.visible=TRUE) AS nombre_avis,
+       (SELECT COUNT(DISTINCT a.objet_id) FROM reservation r JOIN annonce a ON a.id=r.annonce_id
+        WHERE r.client_id=u.id AND r.statut='terminee') AS nombre_objets_loues
 FROM utilisateur u
-LEFT JOIN reservation r ON r.client_id=u.id AND r.statut='terminee'
-LEFT JOIN evaluation e ON e.cible='client' AND e.visible=TRUE
-  AND e.reservation_id IN (SELECT id FROM reservation WHERE client_id=u.id)
-WHERE u.role='client'
-GROUP BY u.id,u.surnom;
+WHERE u.role='client';
 
 CREATE OR REPLACE VIEW vue_annonces_recherche AS
 SELECT a.id AS annonce_id, o.nom AS objet, o.photo, c.nom AS categorie,
