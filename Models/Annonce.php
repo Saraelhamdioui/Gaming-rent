@@ -111,6 +111,13 @@ JOIN categorie c ON c.id = o.categorie_id';
         ]);
     }
 
+    public function isBlocked(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT bloquee FROM annonce WHERE id = ?');
+        $stmt->execute([$id]);
+        return (bool) $stmt->fetchColumn();
+    }
+
     public function setStatut(int $id, string $statut): void
     {
         if (!in_array($statut, ['active', 'archivee'], true)) {
@@ -126,6 +133,9 @@ JOIN categorie c ON c.id = o.categorie_id';
         // Une annonce dont la période est terminée n'est plus proposée.
         $where = ['(v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= CURDATE())'];
         $params = [];
+        // Les annonces d'un compte désactivé ne sont plus proposées.
+        $where[] = 'v.annonce_id NOT IN (SELECT a2.id FROM annonce a2 JOIN objet o2 ON o2.id = a2.objet_id
+                    JOIN utilisateur u2 ON u2.id = o2.partenaire_id WHERE u2.actif = FALSE)';
 
         if (isset($f['q'])) {
             $where[] = '(v.nom LIKE :q_objet OR v.description LIKE :q_description)';

@@ -39,7 +39,7 @@ final class Auth
         }
         // Un changement de rôle en base impose une nouvelle authentification.
         $current = (new User(Database::connection()))->find((int) $user['id']);
-        if (!$current || $current['role'] !== $user['role']) {
+        if (!$current || $current['role'] !== $user['role'] || !$current['actif']) {
             self::logout();
             return null;
         }

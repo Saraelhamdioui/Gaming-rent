@@ -200,7 +200,7 @@ final class Espace
     {
         $stmt = $this->db->prepare(
             'SELECT r.id, r.date_debut, r.date_fin, r.prix_total, r.statut,
-                    r.livraison, r.frais_livraison, r.adresse_livraison, r.etat_remise,
+                    r.livraison, r.frais_livraison, r.adresse_livraison, r.etat_remise, r.client_id,
                     u.prenom AS client_prenom, u.nom AS client_nom,
                     u.surnom AS client_surnom, u.email AS client_email,
                     u.telephone AS client_telephone,
@@ -215,7 +215,7 @@ final class Espace
         );
         $stmt->execute([$partnerId]);
 
-        return $stmt->fetchAll();
+        return array_map([ContactPrivacy::class, 'forPartner'], $stmt->fetchAll());
     }
 
     public function partnerReviews(int $partnerId): array

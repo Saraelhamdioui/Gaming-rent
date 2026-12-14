@@ -37,6 +37,15 @@ final class MessagesController extends Controller
             Response::ok($start);
         }
 
+        if ($method === 'GET' && count($parts) === 3 && $parts[1] === 'reservation'
+            && ctype_digit((string) $parts[2])) {
+            $start = $messages->reservationStartInfo((int) $parts[2], $userId);
+            if (!$start) {
+                Response::error('Réservation introuvable.', 404);
+            }
+            Response::ok($start);
+        }
+
         if ($method === 'GET' && count($parts) === 2 && ctype_digit((string) $parts[1])) {
             $thread = $messages->threadForUser((int) $parts[1], $userId);
             if (!$thread) {
@@ -46,17 +55,23 @@ final class MessagesController extends Controller
         }
 
         if ($method === 'POST' && count($parts) === 1) {
-            if ($user['role'] !== 'client') {
+            $fromReservation = isset($data['reservation_id']);
+            if (!$fromReservation && $user['role'] !== 'client') {
                 Response::error('Seuls les clients peuvent démarrer une conversation.', 403);
             }
-            $announcementId = filter_var($data['annonce_id'] ?? null, FILTER_VALIDATE_INT);
+            $sourceId = filter_var(
+                $data[$fromReservation ? 'reservation_id' : 'annonce_id'] ?? null,
+                FILTER_VALIDATE_INT
+            );
             $content = $this->messageContent($data);
-            if ($announcementId === false || $announcementId < 1) {
-                Response::error('Annonce invalide.', 422);
+            if ($sourceId === false || $sourceId < 1) {
+                Response::error($fromReservation ? 'Réservation invalide.' : 'Annonce invalide.', 422);
             }
 
             try {
-                $conversationId = $messages->createConversationMessage($userId, $announcementId, $content);
+                $conversationId = $fromReservation
+                    ? $messages->createReservationMessage($userId, $sourceId, $content)
+                    : $messages->createConversationMessage($userId, $sourceId, $content);
             } catch (InvalidArgumentException $error) {
                 Response::error($error->getMessage(), 422);
             } catch (PDOException $error) {
@@ -64,6 +79,9 @@ final class MessagesController extends Controller
                     Response::error('La conversation existe déjà. Actualisez la page.', 409);
                 }
                 throw $error;
+            }
+            if ($conversationId === null) {
+                Response::error('Réservation introuvable.', 404);
             }
             $emailSent = $this->notifyRecipient($messages, $conversationId, $userId, (string) $user['surnom']);
             Response::ok(
@@ -77,7 +95,11 @@ final class MessagesController extends Controller
         if ($method === 'POST' && count($parts) === 2 && ctype_digit((string) $parts[1])) {
             $content = $this->messageContent($data);
             $conversationId = (int) $parts[1];
-            $recipientId = $messages->reply($conversationId, $userId, $content);
+            try {
+                $recipientId = $messages->reply($conversationId, $userId, $content);
+            } catch (InvalidArgumentException $error) {
+                Response::error($error->getMessage(), 422);
+            }
             if ($recipientId === null) {
                 Response::error('Conversation introuvable.', 404);
             }

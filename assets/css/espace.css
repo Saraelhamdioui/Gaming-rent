@@ -168,6 +168,7 @@
 .reservation-premium-form select { min-height: 34px; padding: 6px 9px; border: 1px solid #cbbce1; border-radius: 5px; background: #fff; color: #352348; }
 .reservation-premium-form button { justify-self: start; }
 .space-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.space-detail-actions a.p3-action { display: inline-flex; align-items: center; background: #7932c5; color: #fff; }
 .space-detail-dialog .button.outline { border-color: #cbbce1; background: #fff; color: #352348; }
 .space-detail-dialog .button.outline:hover { border-color: #8e56c0; background: #f2eef9; }
 .space-detail-dialog { width: min(540px, calc(100% - 32px)); max-height: min(80vh, 680px); padding: 20px; overflow-y: auto; border: 1px solid #d5c9e6; border-radius: 10px; background: #fff; color: #352348; box-shadow: 0 16px 48px #170b2870; }
@@ -269,3 +270,17 @@
     .space-search { width: 100px; min-width: 90px; flex-basis: 100px; }
     .space-top-account { padding: 5px 6px; }
 }
+.space-layout.is-single { bottom: 0; grid-template-columns: minmax(0, 860px); justify-content: center; padding: 22px 16px; }
+.space-layout.is-single .space-content { grid-column: 1; align-content: start; }
+.space-layout.is-wide { grid-template-columns: minmax(0, 1100px); }
+.page-form { display: grid; gap: 10px; max-width: 560px; }
+.page-form input, .page-form select, .page-form textarea, .page-inline input, .page-inline select { padding: 8px; border: 1px solid #d8cdec; border-radius: 8px; font: inherit; }
+.page-inline { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0; }
+.page-scroll { overflow-x: auto; }
+.page-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.page-table th, .page-table td { padding: 8px; border-bottom: 1px solid #eee6f8; text-align: left; vertical-align: top; }
+.page-btn { padding: 8px 12px; border: 0; border-radius: 8px; background: #7932c5; color: #fff; cursor: pointer; text-decoration: none; font: inherit; }
+.page-btn.is-danger { background: #b3261e; }
+.page-flash { padding: 10px 14px; border-radius: 8px; background: #e7f6ec; color: #1d6b37; }
+.page-flash.is-error { background: #fdecea; color: #8c1d18; }
+.page-nav { display: flex; flex-wrap: wrap; gap: 8px; }

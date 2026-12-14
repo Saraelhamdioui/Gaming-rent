@@ -46,7 +46,10 @@ function countdown(seconds) {
 
 function showConnected() {
     clearInterval(timer);
-    location.replace(`${appBase}/`);
+    const next = new URLSearchParams(location.search).get('next') ?? '';
+    // Liste fermée de destinations : aucune redirection vers un autre site.
+    const target = /^(evaluer|notifications|reclamations|admin)(\?[\w=&-]*)?$/.test(next) ? next : '';
+    location.replace(`${appBase}/${target}`);
 }
 
 loginForm.addEventListener('submit', async event => {

@@ -10,7 +10,13 @@ require_once __DIR__ . '/Core/Auth.php';
 require_once __DIR__ . '/Core/Validator.php';
 require_once __DIR__ . '/Core/Controller.php';
 require_once __DIR__ . '/Core/Router.php';
+require_once __DIR__ . '/Services/ContactPrivacy.php';
 require_once __DIR__ . '/Models/User.php';
+require_once __DIR__ . '/Models/FicheClient.php';
+require_once __DIR__ . '/Models/Evaluation.php';
+require_once __DIR__ . '/Models/Notification.php';
+require_once __DIR__ . '/Models/Reclamation.php';
+require_once __DIR__ . '/Models/Admin.php';
 require_once __DIR__ . '/Controllers/AuthController.php';
 require_once __DIR__ . '/Controllers/ProfilController.php';
 require_once __DIR__ . '/Models/Espace.php';
@@ -53,7 +59,13 @@ if ($path !== 'api' && !str_starts_with($path, 'api/')) {
         'reserver' => 'reservations/creer.php',
         'mes-reservations' => 'reservations/mes-reservations.php',
         'messages' => 'messages/index.php',
-        'premium' => 'premium/activer.php'
+        'premium' => 'premium/activer.php',
+        'fiche-client' => 'clients/fiche.php',
+        'evaluer' => 'avis/formulaire.php',
+        'avis-annonce' => 'avis/annonce.php',
+        'notifications' => 'notifications/index.php',
+        'reclamations' => 'reclamations/index.php',
+        'admin' => 'admin/index.php'
     ];
     $view = $pages[$path] ?? null;
     if ($view === null) {
@@ -70,7 +82,7 @@ if ($path !== 'api' && !str_starts_with($path, 'api/')) {
         header('Location: ' . $baseUrl . '/connexion', true, 302);
         exit;
     }
-    if ($path === 'espace' && !Auth::user()) {
+    if (in_array($path, ['espace', 'fiche-client'], true) && !Auth::user()) {
         header('Location: ' . $baseUrl . '/connexion', true, 302);
         exit;
     }
@@ -84,6 +96,17 @@ if ($path !== 'api' && !str_starts_with($path, 'api/')) {
             http_response_code(403);
             exit('Cette page est réservée aux partenaires.');
         }
+    }
+    if (in_array($path, ['evaluer', 'notifications', 'reclamations', 'admin'], true) && !Auth::user()) {
+        // Après connexion, l'utilisateur revient sur la page demandée (lien reçu par e-mail).
+        $query = $_SERVER['QUERY_STRING'] ?? '';
+        $next = $path . ($query !== '' ? '?' . $query : '');
+        header('Location: ' . $baseUrl . '/connexion?next=' . rawurlencode($next), true, 302);
+        exit;
+    }
+    if ($path === 'espace' && (Auth::user()['role'] ?? '') === 'admin') {
+        header('Location: ' . $baseUrl . '/admin', true, 302);
+        exit;
     }
     if ($path === 'reserver') {
         $user = Auth::user();

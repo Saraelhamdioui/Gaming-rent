@@ -37,6 +37,7 @@ final class AnnonceService
             }
 
             $this->db->commit();
+            Notification::safeAnnounce($this->db, $annonceId, 'ajout');
             return $annonceId;
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -55,6 +56,7 @@ final class AnnonceService
             $this->objets->update((int) $existing['objet_id'], $data);
             $this->annonces->update((int) $existing['annonce_id'], $this->withCoordinates($data));
             $this->db->commit();
+            Notification::safeAnnounce($this->db, (int) $existing['annonce_id'], 'modification');
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
