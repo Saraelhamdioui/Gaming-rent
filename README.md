@@ -76,13 +76,11 @@ composer install
 
 - Démarrer MySQL.
 - Accéder à phpMyAdmin.
-- Importer le fichier `Database/schema.sql` pour une nouvelle installation.
-- Pour une base déjà créée, exécuter `Database/reservation-module-upgrade.sql`.
-- Exécuter également `Database/recovery-email-upgrade.sql` pour activer l’adresse e-mail de récupération.
-- Exécuter `Database/messaging-upgrade.sql` pour activer les conversations et messages.
-- Exécuter `Database/fiche-client-upgrade.sql` pour les statistiques de la fiche client.
-- Exécuter `Database/delivery-fee-upgrade.sql` pour activer le tarif fixe de livraison par annonce.
-- Exécuter (ou réexécuter après mise à jour) `Database/availability-time-upgrade.sql` pour ajouter les heures de disponibilité/réservation et le statut d’expiration `expiree`.
+- - Créer une base de données vide nommée `gamingrent`.
+- Importer le fichier `Database/gamingrent.sql` depuis phpMyAdmin.
+- Ce fichier contient la structure complète et les données de démonstration nécessaires aux tests.
+- L'importation automatique est également disponible avec `php scripts/import_auto.php`.
+- Configurer SMTP Gmail pour recevoir les codes de double authentification.
 - Vérifier les paramètres dans `Config/database.php`.
 
 Nom de la base de données : `gamingrent`.
@@ -157,7 +155,7 @@ Le mode debug et la journalisation des codes doivent être
 désactivés en production. Le déploiement nécessite HTTPS.
 
 ## Avis, notifications et administration
-- Base existante : sauvegarder, puis exécuter une seule fois `Database/fiche-client-upgrade.sql` (si pas déjà fait) et `Database/sara-module-upgrade.sql`.
+
 - Administrateur : `php scripts/creer_admin.php email mot_de_passe surnom`, puis ouvrir `/admin`.
 - Après la fin d’une location, client et partenaire voient un rappel d’évaluation jusqu’à l’envoi de leur propre avis. Les avis restent masqués jusqu’à ce que les deux parties aient répondu, ou jusqu’à leur publication automatique après une semaine.
 - Tâches automatiques (publication des avis, rappels, e-mails de notification) : planifier `php scripts/traitements.php` toutes les 15 minutes (Planificateur de tâches Windows ou cron).
