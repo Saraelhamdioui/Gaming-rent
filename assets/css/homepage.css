@@ -2,12 +2,12 @@
 .home-header .nav { min-height: 58px; gap: 18px; }
 .home-header .brand { gap: 7px; font-size: 20px; }
 .home-header .brand svg { width: 31px; height: 31px; }
-.home-header .nav-link { margin-left: 0; color: #eee5ff; font-size: 12px; white-space: nowrap; }
-.home-header .nav-actions { gap: 10px; flex-wrap: nowrap; }
-.home-header .nav-actions .button { padding: 8px 11px; border-radius: 8px; font-size: 12px; }
+.home-header .nav-link { margin-left: 0; color: #eee5ff; font-size: 14px; white-space: nowrap; }
+.home-header .nav-actions { gap: 10px; flex-wrap: nowrap; margin-left: auto; }
+.home-header .nav-actions .button { padding: 8px 11px; border-radius: 8px; font-size: 14px; }
 .home-bookings-link svg { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .home-nav-search { display: flex; min-width: 130px; max-width: 330px; height: 34px; flex: 1; overflow: hidden; border: 1px solid #ffffff50; border-radius: 20px; background: #ffffffed; }
-.home-nav-search input { width: 100%; min-width: 0; padding: 0 12px; border: 0; outline: 0; background: transparent; color: #271a3a; font: 11px "Segoe UI", system-ui, sans-serif; }
+.home-nav-search input { width: 100%; min-width: 0; padding: 0 12px; border: 0; outline: 0; background: transparent; color: #271a3a; font: 12px "Segoe UI", system-ui, sans-serif; }
 .home-nav-search button { display: grid; width: 35px; flex: 0 0 35px; place-items: center; border: 0; background: #7441c6; color: #fff; cursor: pointer; font-size: 22px; }
 .home-nav-icon { position: relative; display: inline-grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid #ffffff35; border-radius: 50%; background: #ffffff12; color: #fff; cursor: pointer; }
 .home-nav-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
@@ -110,14 +110,14 @@
     .home-nav-search { display: flex; max-width: 210px; }
     .home-header .nav { gap: 9px; }
     .home-header .nav-actions { gap: 7px; }
-    .home-header .nav-actions .button { padding: 7px 8px; font-size: 11px; }
+    .home-header .nav-actions .button { padding: 7px 8px; font-size: 12px; }
 }
 
 @media (max-width: 600px) {
     .home-main { padding-top: 16px; padding-bottom: 48px; }
     .home-header .nav { gap: 9px; }
     .home-header .nav-actions { gap: 6px; }
-    .home-header .nav-actions .button { padding: 7px 8px; font-size: 11px; }
+    .home-header .nav-actions .button { padding: 7px 8px; font-size: 12px; }
     .home-bookings-link { display: grid !important; width: 34px; height: 34px; place-items: center; padding: 0 !important; font-size: 0 !important; }
     .home-bookings-link svg { display: block; }
     .home-hero { min-height: 300px; }

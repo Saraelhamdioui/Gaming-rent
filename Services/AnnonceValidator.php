@@ -54,11 +54,30 @@ final class AnnonceValidator
         }
         $data['date_disponibilite'] = $debut;
 
+        $heureDebut = $this->value($input, 'heure_disponibilite');
+        if ($heureDebut !== null && !Validator::time($heureDebut)) {
+            $errors['heure_disponibilite'] = 'Heure de début de disponibilité invalide.';
+        }
+        $data['heure_disponibilite'] = $this->normalizeTime($heureDebut);
+
         $fin = $this->value($input, 'date_fin_disponibilite');
         if ($fin !== null && (!Validator::date($fin) || ($debut !== null && $fin < $debut))) {
             $errors['date_fin_disponibilite'] = 'La date de fin doit être valide et postérieure au début.';
         }
         $data['date_fin_disponibilite'] = $fin;
+
+        $heureFin = $this->value($input, 'heure_fin_disponibilite');
+        if ($heureFin !== null && (!Validator::time($heureFin) || $fin === null)) {
+            $errors['heure_fin_disponibilite'] = 'Ajoutez une date de fin valide pour préciser son heure.';
+        }
+        $data['heure_fin_disponibilite'] = $this->normalizeTime($heureFin);
+
+        if ($fin !== null && $debut !== null && Validator::date($debut) && Validator::date($fin)
+            && $fin === $debut && $heureDebut !== null && Validator::time($heureDebut)
+            && $heureFin !== null && Validator::time($heureFin)
+            && $this->normalizeTime($heureFin) <= $this->normalizeTime($heureDebut)) {
+            $errors['heure_fin_disponibilite'] = 'L’heure de fin doit être postérieure à l’heure de début.';
+        }
 
         return ['data' => $data, 'errors' => $errors];
     }
@@ -131,6 +150,15 @@ final class AnnonceValidator
         $value = trim((string) $value);
 
         return $value === '' ? null : $value;
+    }
+
+    private function normalizeTime(?string $value): ?string
+    {
+        if ($value === null || !Validator::time($value)) {
+            return null;
+        }
+
+        return strlen($value) === 5 ? $value . ':00' : $value;
     }
 
     // Montant positif ou nul avec au plus 2 décimales (colonne DECIMAL(8,2)).

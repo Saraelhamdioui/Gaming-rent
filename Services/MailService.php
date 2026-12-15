@@ -109,7 +109,10 @@ final class MailService
             "Adresse du compte : {$clientAddress}",
             '',
             'Détails de la location :',
-            "Du {$details['date_debut']} au {$details['date_fin']}",
+            'Du ' . $details['date_debut']
+                . ($details['heure_debut'] ? ' à ' . $details['heure_debut'] : '')
+                . ' au ' . $details['date_fin']
+                . ($details['heure_fin'] ? ' à ' . $details['heure_fin'] : ''),
             "Mode de remise : {$deliveryMode}",
             "Frais de livraison : {$deliveryFee}",
             "Adresse de livraison : {$deliveryAddress}",

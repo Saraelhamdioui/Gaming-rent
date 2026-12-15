@@ -22,6 +22,7 @@
         terminee: 'Terminée',
         refusee: 'Refusée',
         annulee: 'Annulée',
+        expiree: 'Délai de réservation terminé',
     };
 
     async function request(method, path, body) {

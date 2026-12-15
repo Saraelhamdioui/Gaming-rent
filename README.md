@@ -82,6 +82,7 @@ composer install
 - Exécuter `Database/messaging-upgrade.sql` pour activer les conversations et messages.
 - Exécuter `Database/fiche-client-upgrade.sql` pour les statistiques de la fiche client.
 - Exécuter `Database/delivery-fee-upgrade.sql` pour activer le tarif fixe de livraison par annonce.
+- Exécuter (ou réexécuter après mise à jour) `Database/availability-time-upgrade.sql` pour ajouter les heures de disponibilité/réservation et le statut d’expiration `expiree`.
 - Vérifier les paramètres dans `Config/database.php`.
 
 Nom de la base de données : `gamingrent`.
@@ -117,6 +118,24 @@ Accéder à l'application :
 
 http://localhost:8001
 
+### Expiration et fin automatiques des réservations (Windows)
+
+Le script `scripts/process-reservations.php` expire les demandes non confirmées après 24 heures
+ou à la fin de la période demandée, et termine les réservations confirmées/en cours à leur heure
+de fin (23:59:59 si l’heure est vide).
+Dans le Planificateur de tâches Windows, créez une tâche déclenchée chaque minute avec :
+
+- Déclencheur quotidien, puis dans ses paramètres avancés : répéter toutes les 1 minute, indéfiniment.
+- Action « Démarrer un programme » :
+  - Programme : `C:\xampp\php\php.exe`
+  - Arguments : `"C:\xampp\htdocs\Gaming-rent-main\scripts\process-reservations.php"`
+
+Adaptez les chemins si le dépôt est installé ailleurs. Pour tester manuellement :
+
+```powershell
+& 'C:\xampp\php\php.exe' 'C:\xampp\htdocs\Gaming-rent-main\scripts\process-reservations.php'
+```
+
 ## Organisation du développement
 
 Chaque membre développe son module dans une branche Git dédiée.
@@ -140,5 +159,6 @@ désactivés en production. Le déploiement nécessite HTTPS.
 ## Avis, notifications et administration
 - Base existante : sauvegarder, puis exécuter une seule fois `Database/fiche-client-upgrade.sql` (si pas déjà fait) et `Database/sara-module-upgrade.sql`.
 - Administrateur : `php scripts/creer_admin.php email mot_de_passe surnom`, puis ouvrir `/admin`.
+- Après la fin d’une location, client et partenaire voient un rappel d’évaluation jusqu’à l’envoi de leur propre avis. Les avis restent masqués jusqu’à ce que les deux parties aient répondu, ou jusqu’à leur publication automatique après une semaine.
 - Tâches automatiques (publication des avis, rappels, e-mails de notification) : planifier `php scripts/traitements.php` toutes les 15 minutes (Planificateur de tâches Windows ou cron).
 - Ce script a besoin de `SMTP_USER`, `SMTP_PASS` et `APP_URL` définis comme variables permanentes de l’utilisateur qui l’exécute (`APP_URL` en `https://`, sauf avec `APP_DEBUG=1`).

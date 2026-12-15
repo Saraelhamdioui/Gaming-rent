@@ -65,7 +65,9 @@ CREATE TABLE IF NOT EXISTS annonce (
   longitude DECIMAL(9,6),
   bloquee BOOLEAN NOT NULL DEFAULT FALSE,
   date_disponibilite DATE NOT NULL,
+  heure_disponibilite TIME NULL,
   date_fin_disponibilite DATE NULL,
+  heure_fin_disponibilite TIME NULL,
   statut ENUM('active','archivee') NOT NULL DEFAULT 'active',
   premium_debut DATE NULL,
   premium_fin DATE NULL,
@@ -108,13 +110,15 @@ CREATE TABLE IF NOT EXISTS reservation (
   annonce_id INT NOT NULL,
   client_id INT NOT NULL,
   date_debut DATE NOT NULL,
+  heure_debut TIME NULL,
   date_fin DATE NOT NULL,
+  heure_fin TIME NULL,
   livraison BOOLEAN NOT NULL DEFAULT FALSE,
   frais_livraison DECIMAL(8,2) NOT NULL DEFAULT 0,
   adresse_livraison VARCHAR(255) NULL,
   prix_total DECIMAL(10,2) NOT NULL,
   etat_remise ENUM('a_preparer','prete','en_cours','effectuee') NOT NULL DEFAULT 'a_preparer',
-  statut ENUM('en_attente','confirmee','en_cours','terminee','refusee','annulee') NOT NULL DEFAULT 'en_attente',
+  statut ENUM('en_attente','confirmee','en_cours','terminee','refusee','annulee','expiree') NOT NULL DEFAULT 'en_attente',
   date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (date_fin >= date_debut),
   FOREIGN KEY (annonce_id) REFERENCES annonce(id),
@@ -203,9 +207,11 @@ FROM utilisateur u
 WHERE u.role='client';
 
 CREATE OR REPLACE VIEW vue_annonces_recherche AS
-SELECT a.id AS annonce_id, o.nom AS objet, o.photo, c.nom AS categorie,
+SELECT a.id AS annonce_id, o.nom AS nom, o.nom AS objet, o.description, o.categorie_id,
+       o.photo, c.nom AS categorie,
        a.prix_jour,a.frais_livraison,a.ville,a.latitude,a.longitude,p.surnom AS surnom_partenaire,
-       a.date_disponibilite, a.date_fin_disponibilite,
+       a.date_disponibilite, a.heure_disponibilite,
+       a.date_fin_disponibilite, a.heure_fin_disponibilite,
        a.date_creation,
        (a.premium_fin IS NOT NULL AND a.premium_fin>=CURDATE()) AS est_premium,
        (SELECT ROUND(AVG(e.note),2) FROM evaluation e JOIN reservation r ON r.id=e.reservation_id
@@ -218,7 +224,11 @@ FROM annonce a
 JOIN objet o ON o.id=a.objet_id
 JOIN categorie c ON c.id=o.categorie_id
 JOIN utilisateur p ON p.id=o.partenaire_id
-WHERE a.statut='active';
+WHERE a.statut='active'
+  AND (
+    a.date_fin_disponibilite IS NULL
+    OR TIMESTAMP(a.date_fin_disponibilite, COALESCE(a.heure_fin_disponibilite, '23:59:59')) >= NOW()
+  );
 
 DROP TRIGGER IF EXISTS trg_reservation_chevauchement;
 DELIMITER //
@@ -229,9 +239,19 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM reservation
     WHERE annonce_id=NEW.annonce_id
-      AND statut IN ('en_attente','confirmee','en_cours')
-      AND NEW.date_debut <= date_fin
-      AND NEW.date_fin >= date_debut
+      AND (
+        (statut = 'en_attente'
+          AND date_creation > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+          AND TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) > NOW())
+        OR (
+          statut IN ('confirmee','en_cours')
+          AND TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) > NOW()
+        )
+      )
+      AND TIMESTAMP(NEW.date_debut, COALESCE(NEW.heure_debut, '00:00:00'))
+          < TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59'))
+      AND TIMESTAMP(NEW.date_fin, COALESCE(NEW.heure_fin, '23:59:59'))
+          > TIMESTAMP(date_debut, COALESCE(heure_debut, '00:00:00'))
   ) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Objet déjà réservé sur cette période';
   END IF;

@@ -6,7 +6,7 @@ final class Evaluation
     public const PUBLICATION_DELAY_DAYS = 7;
     private const REMINDER_WINDOW_DAYS = 14;
     // La location est finie : clôturée, ou démarrée avec une date de fin dépassée.
-    private const ENDED = "(r.statut = 'terminee' OR (r.statut = 'en_cours' AND r.date_fin < CURDATE()))";
+    private const ENDED = "(r.statut = 'terminee' OR (r.statut = 'en_cours' AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) <= NOW()))";
 
     public function __construct(private PDO $db)
     {
@@ -30,7 +30,9 @@ final class Evaluation
         if (!$row) {
             return null;
         }
-        $row['cibles'] = (int) $row['client_id'] === $userId ? ['objet', 'partenaire'] : ['client'];
+        $row['cibles'] = (int) $row['client_id'] === $userId
+            ? ['objet', 'partenaire']
+            : ['objet', 'client'];
         $done = $this->db->prepare('SELECT 1 FROM evaluation WHERE reservation_id = ? AND auteur_id = ? LIMIT 1');
         $done->execute([$reservationId, $userId]);
         $row['deja_evalue'] = $done->fetchColumn() !== false;
@@ -74,9 +76,15 @@ final class Evaluation
         return (int) $this->db->exec(
             "UPDATE evaluation e
              JOIN reservation r ON r.id = e.reservation_id
-             JOIN (SELECT reservation_id,
-                          MAX(cible = 'client') AND MAX(cible <> 'client') AS complet
-                   FROM evaluation GROUP BY reservation_id) x ON x.reservation_id = e.reservation_id
+             JOIN (
+                 SELECT e.reservation_id,
+                        MAX(e.auteur_id = r.client_id) AND MAX(e.auteur_id = o.partenaire_id) AS complet
+                 FROM evaluation e
+                 JOIN reservation r ON r.id = e.reservation_id
+                 JOIN annonce a ON a.id = r.annonce_id
+                 JOIN objet o ON o.id = a.objet_id
+                 GROUP BY e.reservation_id
+             ) x ON x.reservation_id = e.reservation_id
              SET e.visible = TRUE
              WHERE e.visible = FALSE AND e.masque = FALSE
                AND (x.complet OR r.date_fin <= CURDATE() - INTERVAL " . self::PUBLICATION_DELAY_DAYS . " DAY)"

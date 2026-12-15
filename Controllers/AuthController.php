@@ -179,7 +179,11 @@ final class AuthController extends Controller
             $logged = MailService::sendVerificationCode($user['email'], $code);
         } catch (Throwable $e) {
             $model->invalidate($codeId);
-            error_log('Gaming Rent : échec de l’envoi SMTP.');
+            $smtpError = $e->getPrevious();
+            $logMessage = APP_DEBUG
+                ? ($smtpError ? $smtpError->getMessage() : $e->getMessage())
+                : 'échec de l’envoi SMTP.';
+            error_log('Gaming Rent : ' . $logMessage);
             Response::error('Impossible d’envoyer le code. Veuillez réessayer.', 503);
         }
         Auth::beginPending($id, $codeId, $fingerprint);

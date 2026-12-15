@@ -15,6 +15,7 @@ $user = Auth::user();
 
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
 
     <link
         rel="stylesheet"

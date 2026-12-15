@@ -8,9 +8,57 @@ if ($baseUrl === '/') {
 }
 
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-$espace = new Espace(Database::connection());
+$db = Database::connection();
+$reservationModel = new Reservation($db);
+$reservationModel->expirePending();
+$espace = new Espace($db);
+$reclamationModel = new Reclamation($db);
 $isClient = $user['role'] === 'client';
 $avatarInitials = strtoupper(substr($user['prenom'], 0, 1) . substr($user['nom'], 0, 1));
+$complaintError = is_string($_SESSION['reclamation_error'] ?? null)
+    ? $_SESSION['reclamation_error']
+    : null;
+$complaintDraft = is_array($_SESSION['reclamation_draft'] ?? null)
+    ? $_SESSION['reclamation_draft']
+    : [];
+unset($_SESSION['reclamation_error'], $_SESSION['reclamation_draft']);
+$complaintSubject = is_string($complaintDraft['sujet'] ?? null) ? $complaintDraft['sujet'] : '';
+$complaintMessage = is_string($complaintDraft['message'] ?? null) ? $complaintDraft['message'] : '';
+$complaintReservationId = is_string($complaintDraft['reservation_id'] ?? null)
+    ? $complaintDraft['reservation_id']
+    : '';
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+    && ($_POST['form_type'] ?? '') === 'reclamation') {
+    Csrf::verify();
+    $complaintSubject = is_string($_POST['sujet'] ?? null) ? $_POST['sujet'] : '';
+    $complaintMessage = is_string($_POST['message'] ?? null) ? $_POST['message'] : '';
+    $complaintReservationId = is_string($_POST['reservation_id'] ?? null)
+        ? $_POST['reservation_id']
+        : '';
+    try {
+        $reclamationModel->create(
+            (int) $user['id'],
+            $complaintReservationId !== '' ? (int) $complaintReservationId : null,
+            $complaintSubject,
+            $complaintMessage
+        );
+        header('Location: ' . $baseUrl . '/espace#reclamations', true, 303);
+        exit;
+    } catch (InvalidArgumentException $exception) {
+        $_SESSION['reclamation_error'] = $exception->getMessage();
+        $_SESSION['reclamation_draft'] = [
+            'sujet' => $complaintSubject,
+            'message' => $complaintMessage,
+            'reservation_id' => $complaintReservationId,
+        ];
+        header('Location: ' . $baseUrl . '/espace#reclamations', true, 303);
+        exit;
+    }
+}
+
+$reclamationReservations = $reclamationModel->reservationsFor((int) $user['id']);
+$userComplaints = $reclamationModel->forAuthor((int) $user['id']);
 
 if ($isClient) {
     $reservations = $espace->clientReservations((int) $user['id']);
@@ -21,6 +69,14 @@ if ($isClient) {
     $stats = $espace->partnerStats((int) $user['id']);
     $locations = $espace->partnerRecentReservations((int) $user['id']);
 }
+$pendingEvaluations = $espace->pendingEvaluations((int) $user['id'], $isClient ? 'client' : 'partenaire');
+$pendingEvaluationCount = count($pendingEvaluations);
+$notificationCount = $isClient
+    ? count($notifications) + $pendingEvaluationCount
+    : $stats['locations_en_attente'] + $pendingEvaluationCount;
+$notificationHref = $isClient
+    ? ($pendingEvaluationCount > 0 ? '#reservations' : '#notifications')
+    : ($pendingEvaluationCount > 0 ? '#notifications' : $baseUrl . '/mes-reservations?statut=en_attente');
 
 $reservationStatus = [
     'en_attente' => 'En attente',
@@ -29,6 +85,7 @@ $reservationStatus = [
     'terminee' => 'Terminée',
     'refusee' => 'Refusée',
     'annulee' => 'Annulée',
+    'expiree' => 'Délai de réservation terminé',
 ];
 $deliveryStatus = [
     'a_preparer' => 'À préparer',
@@ -59,41 +116,56 @@ $deliveryStatus = [
         <script src="<?= $baseUrl ?>/assets/js/reservations.js" defer></script>
     <?php endif; ?>
 </head>
-<body class="space-body<?= $isClient ? ' space-client-body' : ' space-partner-body' ?>">
+<body class="space-body space-account-body<?= $isClient ? ' space-client-body' : ' space-partner-body' ?>">
 <header class="space-header">
     <nav class="space-topbar" aria-label="Navigation principale">
+        <button class="space-sidebar-toggle" id="space-sidebar-toggle" type="button" aria-controls="space-sidebar" aria-expanded="true" aria-label="Masquer le menu latéral">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
         <a class="space-brand" href="<?= $baseUrl ?>/">Game<span>Rent</span></a>
         <a href="<?= $baseUrl ?>/">Accueil</a>
-        <a href="<?= $baseUrl ?>/#univers">Catégories</a>
+        <?php if ($isClient): ?>
+            <a href="<?= $baseUrl ?>/#univers">Catégories</a>
+        <?php else: ?>
+            <a href="<?= $baseUrl ?>/espace">Mon espace</a>
+        <?php endif; ?>
         <?php require __DIR__ . '/../partials/space-search.php'; ?>
-        <a class="space-bell" href="<?= $isClient ? '#notifications' : $baseUrl . '/mes-avis' ?>" aria-label="Notifications">♧</a>
-        <a class="space-top-account" href="#profil">Mon profil</a>
+        <a class="space-bell" href="<?= $escape($notificationHref) ?>" aria-label="<?= $notificationCount > 0 ? $notificationCount . ' notifications' : 'Notifications' ?>">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
+            <?php if ($notificationCount > 0): ?><span class="space-bell-count"><?= $notificationCount > 99 ? '99+' : $notificationCount ?></span><?php endif; ?>
+        </a>
+        <?php if ($isClient): ?>
+            <a class="space-top-account" href="#profil">Mon profil</a>
+        <?php else: ?>
+            <a class="space-top-account space-top-account-initials" href="#profil" aria-label="Mon profil, <?= $escape($user['surnom']) ?>" title="<?= $escape($user['surnom']) ?>"><?= $escape($avatarInitials) ?></a>
+        <?php endif; ?>
     </nav>
 </header>
 
 <main class="space-layout">
-    <aside class="space-sidebar">
+    <aside class="space-sidebar" id="space-sidebar">
         <div class="space-avatar" aria-hidden="true"><?= $escape($avatarInitials) ?></div>
         <strong><?= $escape($user['surnom']) ?></strong>
         <span class="space-role"><?= $isClient ? 'Client' : 'Partenaire' ?></span>
         <nav aria-label="Navigation de mon espace">
             <?php if ($isClient): ?>
-                <a href="<?= $baseUrl ?>/reclamations">Réclamations</a>
-                <a href="#profil" data-client-tab="profil">Mon profil</a>
-                <a href="<?= $baseUrl ?>/mes-reservations" data-client-tab="reservations">Mes réservations</a>
-                <a href="#messages">Messages</a>
-                <a href="#notifications">Mes notifications<?php if (count($notifications) > 0): ?><span class="space-side-count"><?= count($notifications) ?></span><?php endif; ?></a>
-                <a href="#avis">Mes avis</a>
-                <a href="#parametres" data-client-tab="parametres">Paramètres</a>
+                <a href="#profil" data-client-tab="profil"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="space-nav-label">Mon profil</span></a>
+                <a href="<?= $baseUrl ?>/mes-reservations" data-client-tab="reservations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="space-nav-label">Mes réservations</span><?php if ($pendingEvaluationCount > 0): ?><span class="space-side-count"><?= $pendingEvaluationCount ?></span><?php endif; ?></a>
+                <a href="#messages"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="space-nav-label">Messages</span></a>
+                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if (count($notifications) > 0): ?><span class="space-side-count"><?= count($notifications) ?></span><?php endif; ?></a>
+                <a href="#avis"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span><span class="space-nav-label">Mes avis</span></a>
+                <a href="#reclamations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="M12 8v4m0 4h.01"/></svg></span><span class="space-nav-label">Réclamations</span></a>
+                <a href="#parametres" data-client-tab="parametres"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg></span><span class="space-nav-label">Paramètres</span></a>
             <?php else: ?>
-                <a class="is-current" href="<?= $baseUrl ?>/espace">Mon tableau de bord</a>
-                <a href="<?= $baseUrl ?>/mes-annonces">Mes annonces</a>
-                <a href="<?= $baseUrl ?>/mes-reservations">Mes locations</a>
-                <a href="#messages">Messages</a>
-                <a href="<?= $baseUrl ?>/mes-avis">Mes avis</a>
-                <a href="<?= $baseUrl ?>/reclamations">Réclamations</a>
-                <a href="#profil">Mon profil</a>
-                <a href="#parametres">Paramètres</a>
+                <a class="is-current" href="<?= $baseUrl ?>/espace"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/></svg></span><span class="space-nav-label">Mon tableau de bord</span></a>
+                <a href="<?= $baseUrl ?>/mes-annonces"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/></svg></span><span class="space-nav-label">Mes annonces</span></a>
+                <a href="<?= $baseUrl ?>/mes-reservations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m5 5 2 2 4-4"/></svg></span><span class="space-nav-label">Mes locations</span><?php if ($stats['locations_en_attente'] > 0): ?><span class="space-side-count"><?= $stats['locations_en_attente'] ?></span><?php endif; ?></a>
+                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($pendingEvaluationCount > 0): ?><span class="space-side-count"><?= $pendingEvaluationCount ?></span><?php endif; ?></a>
+                <a href="#messages"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="space-nav-label">Messages</span></a>
+                <a href="<?= $baseUrl ?>/mes-avis"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span><span class="space-nav-label">Mes avis</span></a>
+                <a href="#reclamations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="M12 8v4m0 4h.01"/></svg></span><span class="space-nav-label">Réclamations</span></a>
+                <a href="#profil"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="space-nav-label">Mon profil</span></a>
+                <a href="#parametres"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg></span><span class="space-nav-label">Paramètres</span></a>
             <?php endif; ?>
         </nav>
         <button class="space-logout" id="space-logout" type="button">
@@ -112,10 +184,26 @@ $deliveryStatus = [
                     </div>
                     <a class="space-text-link" href="<?= $baseUrl ?>/annonces">Découvrir les annonces →</a>
                 </div>
+                <?php if ($pendingEvaluations !== []): ?>
+                    <div class="space-evaluation-alert" role="status">
+                        <div>
+                            <strong>Évaluation à faire</strong>
+                            <p>Votre avis reste privé jusqu’à ce que le partenaire ait évalué la location, ou jusqu’à sa publication automatique après une semaine.</p>
+                        </div>
+                        <div class="space-evaluation-pending-list">
+                            <?php foreach ($pendingEvaluations as $pendingEvaluation): ?>
+                                <article>
+                                    <span><strong><?= $escape($pendingEvaluation['objet']) ?></strong> · <?= $escape($pendingEvaluation['interlocuteur']) ?> · <?= date('d/m/Y', strtotime($pendingEvaluation['date_fin'])) ?></span>
+                                    <a class="space-evaluation-action" href="<?= $baseUrl ?>/evaluer?reservation=<?= (int) $pendingEvaluation['reservation_id'] ?>">Évaluer</a>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <?php if ($reservations === []): ?>
                     <div class="space-empty">Vous n’avez pas encore de réservation. Découvrez les annonces disponibles.</div>
                 <?php else: ?>
-                    <div class="space-reservation-list">
+                    <div class="space-reservation-list" data-space-pagination-items="article" data-space-pagination-label="réservations">
                         <?php foreach ($reservations as $reservation): ?>
                             <article class="space-reservation">
                                 <?php if (!empty($reservation['photo'])): ?>
@@ -152,7 +240,7 @@ $deliveryStatus = [
                 <?php if ($notifications === []): ?>
                     <div class="space-empty">Vous n’avez pas de nouvelle notification.</div>
                 <?php else: ?>
-                    <div class="space-notification-list">
+                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications">
                         <?php foreach ($notifications as $notification): ?>
                             <article>
                                 <span class="space-notification-dot" aria-hidden="true"></span>
@@ -174,13 +262,15 @@ $deliveryStatus = [
                 <?php if ($reviews === []): ?>
                     <div class="space-empty">Vous n’avez pas encore déposé d’avis.</div>
                 <?php else: ?>
-                    <div class="space-review-list">
+                    <div class="space-review-list" data-space-pagination-items="article" data-space-pagination-label="avis">
                         <?php foreach ($reviews as $review): ?>
                             <article><strong><?= $escape($review['objet']) ?></strong><span><?= str_repeat('★', (int) $review['note']) ?><?= str_repeat('☆', 5 - (int) $review['note']) ?></span><p><?= $escape($review['commentaire'] ?? '') ?></p></article>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </section>
+
+            <?php require __DIR__ . '/../reclamations/section.php'; ?>
 
             <section id="messages" class="space-section space-messages-section" data-client-section>
                 <div class="space-heading">
@@ -293,17 +383,36 @@ $deliveryStatus = [
     <?php else: ?>
         <div class="space-content" id="tableau-de-bord">
             <section class="space-section" data-partner-dashboard-section>
-                <div class="space-heading">
-                    <div>
+                <div class="space-partner-welcome">
+                    <div class="space-partner-welcome-copy">
                         <p class="space-eyebrow">MON ESPACE PARTENAIRE</p>
-                        <h1>Bonjour <?= $escape($user['surnom']) ?> !</h1>
+                        <h1>Bonjour, <?= $escape($user['surnom']) ?></h1>
+                        <p>Voici un aperçu de votre activité sur GameRent.</p>
+                        <div class="space-partner-welcome-actions">
+                            <a class="space-welcome-manage" href="<?= $baseUrl ?>/mes-annonces">Gérer mes annonces <span aria-hidden="true">→</span></a>
+                            <a class="button primary space-new-listing" href="<?= $baseUrl ?>/annonce/formulaire">+ Nouvelle annonce</a>
+                        </div>
                     </div>
-                    <a class="button primary space-new-listing" href="<?= $baseUrl ?>/annonce/formulaire">+ Nouvelle annonce</a>
                 </div>
                 <div class="space-stats">
-                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-reservations"><strong><?= number_format((float) $stats['montant_locations'], 0, ',', ' ') ?> MAD</strong><span>Prix total des locations</span></a>
-                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-reservations"><strong><?= $stats['locations'] ?></strong><span>Nombre de locations</span></a>
-                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-avis"><strong><?= $stats['note_moyenne'] !== null ? number_format((float) $stats['note_moyenne'], 1, ',', '') : '—' ?></strong><span>Note moyenne</span></a>
+                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-reservations">
+                        <span class="space-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-5 5h2"/></svg></span>
+                        <span class="space-stat-label">Prix total des locations</span>
+                        <strong><?= number_format((float) $stats['montant_locations'], 0, ',', ' ') ?> MAD</strong>
+                        <svg class="space-stat-sparkline" viewBox="0 0 160 60" aria-hidden="true"><path d="M2 49c14 0 12-10 23-10s10 13 22 8 11-27 23-24 12 22 23 14 12-32 24-23 12 27 23 18 11-24 18-21 7 11 25-8"/></svg>
+                    </a>
+                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-reservations">
+                        <span class="space-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
+                        <span class="space-stat-label">Nombre de locations</span>
+                        <strong><?= $stats['locations'] ?></strong>
+                        <svg class="space-stat-sparkline" viewBox="0 0 160 60" aria-hidden="true"><path d="M2 49c14 0 12-10 23-10s10 13 22 8 11-27 23-24 12 22 23 14 12-32 24-23 12 27 23 18 11-24 18-21 7 11 25-8"/></svg>
+                    </a>
+                    <a class="space-stat-link" href="<?= $baseUrl ?>/mes-avis">
+                        <span class="space-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span>
+                        <span class="space-stat-label">Note moyenne</span>
+                        <strong><?= $stats['note_moyenne'] !== null ? number_format((float) $stats['note_moyenne'], 1, ',', '') : '—' ?></strong>
+                        <svg class="space-stat-sparkline" viewBox="0 0 160 60" aria-hidden="true"><path d="M2 49c14 0 12-10 23-10s10 13 22 8 11-27 23-24 12 22 23 14 12-32 24-23 12 27 23 18 11-24 18-21 7 11 25-8"/></svg>
+                    </a>
                 </div>
             </section>
 
@@ -311,7 +420,7 @@ $deliveryStatus = [
                 <div class="space-heading">
                     <div>
                         <p class="space-eyebrow">SUIVI DE L’ACTIVITÉ</p>
-                        <h2>Dashboard — Réservations</h2>
+                        <h2>Aperçu de votre activité</h2>
                     </div>
                 </div>
                 <div class="space-booking-stats">
@@ -352,7 +461,7 @@ $deliveryStatus = [
                 <div class="space-heading">
                     <div>
                         <p class="space-eyebrow">SUIVI DE VOS CLIENTS</p>
-                        <h2>Locations récentes</h2>
+                        <h2>Vos dernières locations</h2>
                     </div>
                     <a class="space-text-link" href="<?= $baseUrl ?>/mes-reservations">Voir toutes les locations →</a>
                 </div>
@@ -360,94 +469,120 @@ $deliveryStatus = [
                 <?php if ($locations === []): ?>
                     <div class="space-empty">Aucune location n’a encore été enregistrée.</div>
                 <?php else: ?>
-                    <div class="space-table-wrap">
-                        <table class="space-rentals-table">
-                            <thead>
-                                <tr>
-                                    <th>Client</th>
-                                    <th>Matériel</th>
-                                    <th>Dates</th>
-                                    <th>Statut</th>
-                                    <th>Total</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($locations as $location): ?>
-                                    <tr>
-                                        <td><?= $escape($location['coordonnees_visibles'] ? $location['client_prenom'] . ' ' . $location['client_nom'] : $location['client_surnom']) ?></td>
-                                        <td><?= $escape($location['objet']) ?></td>
-                                        <td><?= date('d/m/Y', strtotime($location['date_debut'])) ?> – <?= date('d/m/Y', strtotime($location['date_fin'])) ?></td>
-                                        <td><span class="space-status status-<?= $escape($location['statut']) ?>"><?= $escape($reservationStatus[$location['statut']] ?? $location['statut']) ?></span></td>
-                                        <td><?= number_format((float) $location['prix_total'], 0, ',', ' ') ?> MAD</td>
-                                        <td>
-                                            <button class="space-consult-button" type="button" data-space-dialog-open="location-details-<?= (int) $location['id'] ?>" aria-haspopup="dialog">Consulter</button>
-                                            <dialog class="space-detail-dialog" id="location-details-<?= (int) $location['id'] ?>" aria-labelledby="location-title-<?= (int) $location['id'] ?>">
-                                                <div class="space-detail-heading">
-                                                    <h2 id="location-title-<?= (int) $location['id'] ?>">Détail de la location</h2>
-                                                    <form method="dialog"><button class="space-dialog-close" aria-label="Fermer">×</button></form>
-                                                </div>
-                                                <div class="space-detail-product">
-                                                    <?php if (!empty($location['photo'])): ?>
-                                                        <img src="<?= $escape($location['photo']) ?>" alt="<?= $escape($location['objet']) ?>">
-                                                    <?php else: ?>
-                                                        <div class="space-image-empty" aria-hidden="true">🎮</div>
-                                                    <?php endif; ?>
-                                                    <div>
-                                                        <strong><?= $escape($location['objet']) ?></strong>
-                                                        <span>Du <?= date('d/m/Y', strtotime($location['date_debut'])) ?> au <?= date('d/m/Y', strtotime($location['date_fin'])) ?></span>
-                                                        <span>Total : <?= number_format((float) $location['prix_total'], 2, ',', ' ') ?> MAD</span>
-                                                        <?php if ($location['livraison']): ?>
-                                                            <span>Frais de livraison : <?= number_format((float) $location['frais_livraison'], 2, ',', ' ') ?> MAD (une seule fois)</span>
-                                                        <?php endif; ?>
-                                                        <span>Statut : <?= $escape($reservationStatus[$location['statut']] ?? $location['statut']) ?></span>
-                                                    </div>
-                                                </div>
-                                                <div class="space-detail-client">
-                                                    <h3>Informations du client</h3>
-                                                    <?php if ($location['coordonnees_visibles']): ?>
-                                                        <p><strong>Nom :</strong> <?= $escape($location['client_prenom'] . ' ' . $location['client_nom']) ?> (<?= $escape($location['client_surnom']) ?>)</p>
-                                                        <p><strong>E-mail :</strong> <?= $escape($location['client_email']) ?></p>
-                                                        <p><strong>Téléphone :</strong> <?= $escape($location['client_telephone'] ?: 'Non renseigné') ?></p>
-                                                    <?php else: ?>
-                                                        <p><strong>Pseudo :</strong> <?= $escape($location['client_surnom']) ?></p>
-                                                        <p>Les coordonnées sont disponibles uniquement pour une réservation confirmée.</p>
-                                                    <?php endif; ?>
-                                                    <p><a class="space-text-link" href="<?= $baseUrl ?>/fiche-client?id=<?= (int) $location['client_id'] ?>">Voir la fiche client</a></p>
-                                                    <p><strong>Mode de remise :</strong> <?= $location['livraison'] ? 'Livraison' : 'Retrait sur place' ?></p>
-                                                    <p><strong>État de remise :</strong> <?= $escape($deliveryStatus[$location['etat_remise'] ?? 'a_preparer'] ?? 'À préparer') ?></p>
-                                                    <?php if ($location['livraison'] && $location['adresse_livraison']): ?>
-                                                        <p><strong>Adresse de livraison :</strong> <?= $escape($location['adresse_livraison']) ?></p>
-                                                    <?php endif; ?>
-                                                </div>
-                                                <div class="space-detail-actions">
-                                                    <a class="p3-action" href="<?= $baseUrl ?>/espace?reservation_id=<?= (int) $location['id'] ?>#messages">Contacter</a>
-                                                    <?php if ($location['statut'] === 'terminee' || ($location['statut'] === 'en_cours' && $location['date_fin'] < date('Y-m-d'))): ?><a class="p3-action" href="<?= $baseUrl ?>/evaluer?reservation=<?= (int) $location['id'] ?>">Évaluer</a><?php endif; ?>
-                                                    <?php if ($location['statut'] === 'en_attente'): ?>
-                                                        <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="confirmee">Confirmer</button>
-                                                        <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="refusee">Refuser</button>
-                                                    <?php endif; ?>
-                                                    <?php if ($location['statut'] === 'confirmee'
-                                                        && $location['date_debut'] <= date('Y-m-d')
-                                                        && $location['etat_remise'] === 'effectuee'): ?>
-                                                        <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="en_cours">Démarrer la location</button>
-                                                    <?php endif; ?>
-                                                    <?php if ($location['statut'] === 'en_cours'): ?>
-                                                        <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="terminee">Terminer la location</button>
-                                                    <?php endif; ?>
-                                                    <?php if (in_array($location['statut'], ['en_attente', 'confirmee'], true)
-                                                        && $location['etat_remise'] !== 'effectuee'
-                                                        && !($location['livraison'] && $location['etat_remise'] === 'en_cours')): ?>
-                                                        <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="annulee">Annuler</button>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </dialog>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+                    <div class="space-recent-rentals" data-space-pagination-items=".space-recent-rental" data-space-pagination-label="locations">
+                        <?php foreach ($locations as $location): ?>
+                            <article class="space-recent-rental">
+                                <div class="space-rental-product">
+                                    <?php if (!empty($location['photo'])): ?>
+                                        <img src="<?= $escape($location['photo']) ?>" alt="" loading="lazy">
+                                    <?php else: ?>
+                                        <span class="space-rental-placeholder" aria-hidden="true">🎮</span>
+                                    <?php endif; ?>
+                                    <strong><?= $escape($location['objet']) ?></strong>
+                                </div>
+                                <span class="space-rental-period">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                                    <?= date('d/m/Y', strtotime($location['date_debut'])) ?> – <?= date('d/m/Y', strtotime($location['date_fin'])) ?>
+                                </span>
+                                <span class="space-rental-client">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                    <?= $escape($location['coordonnees_visibles'] ? $location['client_prenom'] . ' ' . $location['client_nom'] : $location['client_surnom']) ?>
+                                </span>
+                                <span class="space-status space-rental-status status-<?= $escape($location['statut']) ?>"><?= $escape($reservationStatus[$location['statut']] ?? $location['statut']) ?></span>
+                                <strong class="space-rental-total"><?= number_format((float) $location['prix_total'], 0, ',', ' ') ?> MAD</strong>
+                                <div class="space-rental-actions">
+                                    <button class="space-consult-button" type="button" data-space-dialog-open="location-details-<?= (int) $location['id'] ?>" aria-haspopup="dialog">Consulter</button>
+                                    <dialog class="space-detail-dialog" id="location-details-<?= (int) $location['id'] ?>" aria-labelledby="location-title-<?= (int) $location['id'] ?>">
+                                        <div class="space-detail-heading">
+                                            <h2 id="location-title-<?= (int) $location['id'] ?>">Détail de la location</h2>
+                                            <form method="dialog"><button class="space-dialog-close" aria-label="Fermer">×</button></form>
+                                        </div>
+                                        <div class="space-detail-product">
+                                            <?php if (!empty($location['photo'])): ?>
+                                                <img src="<?= $escape($location['photo']) ?>" alt="<?= $escape($location['objet']) ?>">
+                                            <?php else: ?>
+                                                <div class="space-image-empty" aria-hidden="true">🎮</div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <strong><?= $escape($location['objet']) ?></strong>
+                                                <span>Du <?= date('d/m/Y', strtotime($location['date_debut'])) ?> au <?= date('d/m/Y', strtotime($location['date_fin'])) ?></span>
+                                                <span>Total : <?= number_format((float) $location['prix_total'], 2, ',', ' ') ?> MAD</span>
+                                                <?php if ($location['livraison']): ?>
+                                                    <span>Frais de livraison : <?= number_format((float) $location['frais_livraison'], 2, ',', ' ') ?> MAD (une seule fois)</span>
+                                                <?php endif; ?>
+                                                <span>Statut : <?= $escape($reservationStatus[$location['statut']] ?? $location['statut']) ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="space-detail-client">
+                                            <h3>Informations du client</h3>
+                                            <?php if ($location['coordonnees_visibles']): ?>
+                                                <p><strong>Nom :</strong> <?= $escape($location['client_prenom'] . ' ' . $location['client_nom']) ?> (<?= $escape($location['client_surnom']) ?>)</p>
+                                                <p><strong>E-mail :</strong> <?= $escape($location['client_email']) ?></p>
+                                                <p><strong>Téléphone :</strong> <?= $escape($location['client_telephone'] ?: 'Non renseigné') ?></p>
+                                            <?php else: ?>
+                                                <p><strong>Pseudo :</strong> <?= $escape($location['client_surnom']) ?></p>
+                                                <p>Les coordonnées sont disponibles uniquement pour une réservation confirmée.</p>
+                                            <?php endif; ?>
+                                            <p><a class="space-text-link" href="<?= $baseUrl ?>/fiche-client?id=<?= (int) $location['client_id'] ?>">Voir la fiche client</a></p>
+                                            <p><strong>Mode de remise :</strong> <?= $location['livraison'] ? 'Livraison' : 'Retrait sur place' ?></p>
+                                            <p><strong>État de remise :</strong> <?= $escape($deliveryStatus[$location['etat_remise'] ?? 'a_preparer'] ?? 'À préparer') ?></p>
+                                            <?php if ($location['livraison'] && $location['adresse_livraison']): ?>
+                                                <p><strong>Adresse de livraison :</strong> <?= $escape($location['adresse_livraison']) ?></p>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="space-detail-actions">
+                                            <a class="p3-action" href="<?= $baseUrl ?>/espace?reservation_id=<?= (int) $location['id'] ?>#messages">Contacter</a>
+                                            <?php if (empty($location['partenaire_a_evalue']) && ($location['statut'] === 'terminee' || ($location['statut'] === 'en_cours' && $location['date_fin'] < date('Y-m-d')))): ?><a class="p3-action" href="<?= $baseUrl ?>/evaluer?reservation=<?= (int) $location['id'] ?>">Évaluer</a><?php endif; ?>
+                                            <?php if ($location['statut'] === 'en_attente'): ?>
+                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="confirmee">Confirmer</button>
+                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="refusee">Refuser</button>
+                                            <?php endif; ?>
+                                            <?php if ($location['statut'] === 'confirmee'
+                                                && $location['date_debut'] <= date('Y-m-d')
+                                                && $location['etat_remise'] === 'effectuee'): ?>
+                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="en_cours">Démarrer la location</button>
+                                            <?php endif; ?>
+                                            <?php if ($location['statut'] === 'en_cours'): ?>
+                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="terminee">Terminer la location</button>
+                                            <?php endif; ?>
+                                            <?php if (in_array($location['statut'], ['en_attente', 'confirmee'], true)
+                                                && $location['etat_remise'] !== 'effectuee'
+                                                && !($location['livraison'] && $location['etat_remise'] === 'en_cours')): ?>
+                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="annulee">Annuler</button>
+                                            <?php endif; ?>
+                                        </div>
+                                    </dialog>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
                     </div>
+                <?php endif; ?>
+            </section>
+
+            <section id="notifications" class="space-section" data-partner-section>
+                <div class="space-heading">
+                    <div>
+                        <p class="space-eyebrow">SUIVI DE VOS LOCATIONS</p>
+                        <h2>Mes notifications</h2>
+                    </div>
+                </div>
+                <?php if ($pendingEvaluations !== []): ?>
+                    <div class="space-evaluation-alert" role="status">
+                        <div>
+                            <strong>Évaluation à faire</strong>
+                            <p>Évaluez le client. Le rappel restera affiché jusqu’à l’envoi de votre avis.</p>
+                        </div>
+                        <div class="space-evaluation-pending-list">
+                            <?php foreach ($pendingEvaluations as $pendingEvaluation): ?>
+                                <article>
+                                    <span><strong><?= $escape($pendingEvaluation['objet']) ?></strong> · <?= $escape($pendingEvaluation['interlocuteur']) ?> · <?= date('d/m/Y', strtotime($pendingEvaluation['date_fin'])) ?></span>
+                                    <a class="space-evaluation-action" href="<?= $baseUrl ?>/evaluer?reservation=<?= (int) $pendingEvaluation['reservation_id'] ?>">Évaluer</a>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div class="space-empty">Vous n’avez aucune évaluation en attente.</div>
                 <?php endif; ?>
             </section>
 
@@ -460,6 +595,8 @@ $deliveryStatus = [
                 </div>
                 <?php require __DIR__ . '/../messages/panel.php'; ?>
             </section>
+
+            <?php require __DIR__ . '/../reclamations/section.php'; ?>
 
             <section id="profil" class="space-section space-profile-section" data-partner-section>
                 <div class="space-heading">

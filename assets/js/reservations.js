@@ -2,10 +2,12 @@
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 const message = document.getElementById('reservation-message');
 const appBase = document.querySelector('meta[name="app-base"]')?.content ?? '';
+const appRole = document.querySelector('meta[name="app-role"]')?.content ?? '';
 const statusFilter = document.getElementById('reservation-status-filter');
 const reservationSearch = document.getElementById('reservation-search');
 const filterCount = document.getElementById('reservation-filter-count');
 const calendarRoot = document.getElementById('partner-availability-calendar');
+let partnerReservationPagination = null;
 
 statusFilter?.addEventListener('change', filterPartnerReservations);
 reservationSearch?.addEventListener('input', filterPartnerReservations);
@@ -45,9 +47,13 @@ if (reservationForm) {
     const address = document.getElementById('delivery-address');
     const priceEstimate = document.getElementById('reservation-price-estimate');
     const startDate = reservationForm.elements.namedItem('date_debut');
+    const startTime = reservationForm.elements.namedItem('heure_debut');
     const endDate = reservationForm.elements.namedItem('date_fin');
+    const endTime = reservationForm.elements.namedItem('heure_fin');
     const dailyPrice = Number(reservationForm.dataset.dailyPrice);
     const deliveryFee = Number(reservationForm.dataset.deliveryFee);
+    const availabilityStartTime = reservationForm.dataset.availabilityStartTime || '';
+    const availabilityEndTime = reservationForm.dataset.availabilityEndTime || '';
 
     const updatePriceEstimate = () => {
         const start = new Date(`${startDate.value}T00:00:00`);
@@ -70,17 +76,61 @@ if (reservationForm) {
         if (endDate.value && endDate.value < endDate.min) {
             endDate.value = '';
         }
-        updatePriceEstimate();
+        syncReservationFields();
     });
+    const syncReservationFields = () => {
+        const sameDayStart = startDate.value === endDate.value ? startTime.value : '';
+        const startMinimum = startDate.value === reservationForm.dataset.availabilityStartDate
+            ? availabilityStartTime.slice(0, 8)
+            : '';
+        const startMaximum = startDate.value === reservationForm.dataset.availabilityEndDate
+            ? availabilityEndTime.slice(0, 8)
+            : '';
+        const endAvailabilityMinimum = endDate.value === reservationForm.dataset.availabilityStartDate
+            ? availabilityStartTime.slice(0, 8)
+            : '';
+        const endMinimums = [sameDayStart, endAvailabilityMinimum].filter(Boolean).sort();
+        const endMinimum = endMinimums[endMinimums.length - 1] || '';
+        const endMaximum = endDate.value === reservationForm.dataset.availabilityEndDate
+            ? availabilityEndTime.slice(0, 8)
+            : '';
+
+        startTime.min = startMinimum;
+        startTime.max = startMaximum;
+        endTime.min = endMinimum;
+        endTime.max = endMaximum;
+
+        const startTimeError = startMinimum && startTime.value && startTime.value < startMinimum
+            ? 'L’heure de début précède la disponibilité de l’annonce.'
+            : startMaximum && startTime.value && startTime.value > startMaximum
+                ? 'L’heure de début dépasse la disponibilité de l’annonce.'
+                : '';
+        let endTimeError = '';
+        if (startDate.value && startDate.value === endDate.value
+            && startTime.value && endTime.value && endTime.value <= startTime.value) {
+            endTimeError = 'L’heure de fin doit être après l’heure de début.';
+        } else if (endMinimum && endTime.value && endTime.value < endMinimum) {
+            endTimeError = 'L’heure de fin est antérieure à la disponibilité de l’annonce ou à l’heure de début.';
+        } else if (endMaximum && endTime.value && endTime.value > endMaximum) {
+            endTimeError = 'L’heure de fin dépasse la disponibilité de l’annonce.';
+        }
+        startTime.setCustomValidity(startTimeError);
+        endTime.setCustomValidity(endTimeError);
+        syncDeliveryFields();
+    };
     const syncDeliveryFields = () => {
         const wantsDelivery = deliveryOptions.some((option) => option.checked && option.value === '1');
         address.hidden = !wantsDelivery;
         address.querySelector('input').required = wantsDelivery;
         updatePriceEstimate();
     };
-    endDate.addEventListener('change', updatePriceEstimate);
+    endDate.addEventListener('change', syncReservationFields);
+    startTime.addEventListener('input', syncReservationFields);
+    startTime.addEventListener('change', syncReservationFields);
+    endTime.addEventListener('input', syncReservationFields);
+    endTime.addEventListener('change', syncReservationFields);
     deliveryOptions.forEach((option) => option.addEventListener('change', syncDeliveryFields));
-    syncDeliveryFields();
+    syncReservationFields();
 
     reservationForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -88,7 +138,9 @@ if (reservationForm) {
         const data = {
             annonce_id: Number(reservationForm.dataset.annonce),
             date_debut: form.get('date_debut'),
+            heure_debut: form.get('heure_debut') || null,
             date_fin: form.get('date_fin'),
+            heure_fin: form.get('heure_fin') || null,
             livraison: form.get('livraison') === '1',
             adresse_livraison: form.get('adresse_livraison') || ''
         };
@@ -96,7 +148,7 @@ if (reservationForm) {
             await sendRequest('/api/reservations', 'POST', data);
             showMessage('Votre demande a bien été envoyée au partenaire. Elle est en attente de confirmation. Consultez « Mes réservations » pour suivre son statut.');
             reservationForm.reset();
-            syncDeliveryFields();
+            syncReservationFields();
         } catch (error) {
             showMessage(error.message);
         }
@@ -139,6 +191,9 @@ async function loadReservations() {
             list.textContent = list.dataset.role === 'partenaire'
                 ? 'Aucune location n’a encore été enregistrée.'
                 : 'Vous n’avez pas encore de réservation.';
+            window.setupSpacePagination?.(list, 'tbody tr', {
+                label: list.dataset.role === 'partenaire' ? 'locations' : 'réservations',
+            });
             if (filterCount) {
                 filterCount.textContent = '0 réservation affichée';
             }
@@ -186,8 +241,8 @@ function renderClientReservations(reservations) {
         item.append(itemName);
         row.append(
             createCell(item),
-            createCell(formatDate(reservation.date_debut)),
-            createCell(formatDate(reservation.date_fin)),
+            createCell(formatReservationDate(reservation.date_debut, reservation.heure_debut)),
+            createCell(formatReservationDate(reservation.date_fin, reservation.heure_fin)),
             createCell(`${reservation.prix_total} MAD`),
             createCell(reservation.partenaire || 'Partenaire'),
         );
@@ -213,6 +268,7 @@ function renderClientReservations(reservations) {
     table.append(head, body);
     wrapper.append(table);
     list.replaceChildren(wrapper);
+    window.setupSpacePagination?.(list, 'tbody tr', { label: 'réservations' });
 }
 
 function createCell(content) {
@@ -266,7 +322,7 @@ function clientReservationDialog(reservation) {
     [
         `Partenaire : ${reservation.partenaire || 'Partenaire'}`,
         `Lieu : ${reservation.ville}`,
-        `Période : du ${formatDate(reservation.date_debut)} au ${formatDate(reservation.date_fin)}`,
+        `Période : ${formatReservationPeriod(reservation)}`,
         `Prix par jour : ${reservation.prix_jour} MAD`,
         reservation.livraison
             ? `Frais de livraison : ${Number(reservation.frais_livraison).toFixed(2)} MAD`
@@ -305,10 +361,14 @@ function clientProfileLink(clientId) {
 }
 
 function addReviewLink(container, reservation) {
-    const today = new Date().toLocaleDateString('sv-SE');
+    const evaluated = appRole === 'client'
+        ? Number(reservation.client_a_evalue) === 1
+        : Number(reservation.partenaire_a_evalue) === 1;
+    const endTime = reservation.heure_fin || '23:59:59';
     const ended = reservation.statut === 'terminee'
-        || (reservation.statut === 'en_cours' && reservation.date_fin < today);
-    if (!ended) {
+        || (reservation.statut === 'en_cours'
+            && new Date(`${reservation.date_fin}T${endTime}`) <= new Date());
+    if (!ended || evaluated) {
         return;
     }
     const link = document.createElement('a');
@@ -329,6 +389,14 @@ function addContactLink(container, reservationId) {
 function formatDate(value) {
     const [year, month, day] = value.split('-');
     return `${day}/${month}/${year}`;
+}
+
+function formatReservationDate(date, time) {
+    return `${formatDate(date)}${time ? ` à ${time.slice(0, 8)}` : ''}`;
+}
+
+function formatReservationPeriod(reservation) {
+    return `du ${formatReservationDate(reservation.date_debut, reservation.heure_debut)} au ${formatReservationDate(reservation.date_fin, reservation.heure_fin)}`;
 }
 
 function renderPartnerReservations(reservations) {
@@ -356,8 +424,8 @@ function renderPartnerReservations(reservations) {
         [
             clientName,
             reservation.objet,
-            reservation.date_debut,
-            reservation.date_fin,
+            formatReservationDate(reservation.date_debut, reservation.heure_debut),
+            formatReservationDate(reservation.date_fin, reservation.heure_fin),
             `${reservation.prix_total} MAD`,
             statusLabel(reservation.statut),
             deliverySummary(reservation),
@@ -386,10 +454,10 @@ function renderPartnerReservations(reservations) {
         row.append(actionCell);
         body.append(row);
     });
-
     table.append(head, body);
     wrapper.append(table);
     list.replaceChildren(wrapper);
+    partnerReservationPagination = window.setupSpacePagination?.(list, 'tbody tr', { label: 'locations' }) ?? null;
     filterPartnerReservations();
 }
 
@@ -404,11 +472,15 @@ function filterPartnerReservations() {
     rows.forEach((row) => {
         const matches = (!selectedStatus || row.dataset.status === selectedStatus)
             && (!query || row.dataset.search.includes(query));
-        row.hidden = !matches;
+        row.dataset.paginationMatch = String(matches);
+        if (!partnerReservationPagination) {
+            row.hidden = !matches;
+        }
         if (matches) {
             visibleCount += 1;
         }
     });
+    partnerReservationPagination?.updateFilter((row) => row.dataset.paginationMatch === 'true');
 
     if (filterCount) {
         filterCount.textContent = `${visibleCount} réservation${visibleCount === 1 ? '' : 's'} affichée${visibleCount === 1 ? '' : 's'}`;
@@ -471,7 +543,7 @@ function partnerReservationDialog(reservation) {
         reservation.livraison
             ? `Frais de livraison : ${Number(reservation.frais_livraison).toFixed(2)} MAD`
             : '',
-        `Du ${reservation.date_debut} au ${reservation.date_fin}`,
+        formatReservationPeriod(reservation),
         `Total : ${reservation.prix_total} MAD`,
         `Statut : ${statusLabel(reservation.statut)}`,
         `Mode de remise : ${reservation.livraison ? 'Livraison' : 'Retrait sur place'}`,
@@ -626,6 +698,7 @@ function statusLabel(status) {
         terminee: 'Terminée',
         refusee: 'Refusée',
         annulee: 'Annulée',
+        expiree: 'Délai de réservation terminé',
     };
     return labels[status] || status;
 }
@@ -648,14 +721,20 @@ function canCancelReservation(reservation) {
 }
 
 function premiumSummary(reservation) {
-    if (Number(reservation.est_premium) === 1) {
-        return `Premium · jusqu’au ${reservation.premium_fin}`;
+    const today = todayIso();
+    if (reservation.annonce_statut === 'active'
+        && reservation.premium_debut > today
+        && reservation.premium_fin >= reservation.premium_debut) {
+        return `Programmé · du ${formatDate(reservation.premium_debut)} au ${formatDate(reservation.premium_fin)}`;
     }
-    if (reservation.premium_fin && reservation.premium_fin >= todayIso()) {
-        return `Inactif · jusqu’au ${reservation.premium_fin}`;
+    if (Number(reservation.est_premium) === 1) {
+        return `Premium · jusqu’au ${formatDate(reservation.premium_fin)}`;
+    }
+    if (reservation.premium_fin && reservation.premium_fin >= today) {
+        return `Inactif · jusqu’au ${formatDate(reservation.premium_fin)}`;
     }
     if (reservation.premium_fin) {
-        return `Expiré · ${reservation.premium_fin}`;
+        return `Expiré · ${formatDate(reservation.premium_fin)}`;
     }
     return 'Normale';
 }
@@ -713,15 +792,51 @@ async function loadPartnerCalendar() {
     try {
         const annonces = await sendRequest('/api/reservations/calendar', 'GET');
         if (annonces.length === 0) {
-            calendarRoot.textContent = 'Aucune annonce à afficher dans le calendrier.';
+            const empty = document.createElement('p');
+            empty.className = 'space-empty';
+            empty.textContent = 'Aucune annonce à afficher dans le calendrier.';
+            calendarRoot.replaceChildren(empty);
             return;
         }
 
         let selectedAnnonceId = String(annonces[0].annonce_id);
-        let displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        const now = new Date();
+        let displayedMonth = new Date(now.getFullYear(), now.getMonth(), 1, 12);
+        let selectedDate = todayIso();
         const weekdays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+        const monthFormatter = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+        const dayFormatter = new Intl.DateTimeFormat('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
 
-        function renderCalendar() {
+        function reservationsForDate(annonce, isoDate) {
+            return (annonce.reservations || [])
+                .filter((reservation) => isoDate >= reservation.date_debut && isoDate <= reservation.date_fin)
+                .sort((first, second) => (first.heure_debut || '').localeCompare(second.heure_debut || ''));
+        }
+
+        function reservationHours(reservation) {
+            const start = reservation.heure_debut ? reservation.heure_debut.slice(0, 8) : '';
+            const end = reservation.heure_fin ? reservation.heure_fin.slice(0, 8) : '';
+            if (start && end) {
+                return `${start}–${end}`;
+            }
+            return start || end || 'Journée complète';
+        }
+
+        function changeMonth(offset) {
+            const nextMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1, 12);
+            const selectedDay = new Date(`${selectedDate}T12:00:00`).getDate();
+            const lastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+            displayedMonth = nextMonth;
+            selectedDate = dateToIso(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), Math.min(selectedDay, lastDay), 12));
+            renderCalendar(selectedDate);
+        }
+
+        function renderCalendar(focusDate = '') {
             const annonce = annonces.find((item) => String(item.annonce_id) === selectedAnnonceId);
             if (!annonce) {
                 return;
@@ -729,7 +844,11 @@ async function loadPartnerCalendar() {
             calendarRoot.replaceChildren();
 
             const toolbar = document.createElement('div');
-            toolbar.className = 'reservation-calendar-toolbar';
+            toolbar.className = 'reservation-calendar-controls';
+            const itemField = document.createElement('label');
+            itemField.className = 'reservation-calendar-item-field';
+            const itemLabel = document.createElement('span');
+            itemLabel.textContent = 'Matériel';
             const itemSelect = document.createElement('select');
             itemSelect.setAttribute('aria-label', 'Choisir un objet');
             annonces.forEach((item) => {
@@ -744,86 +863,163 @@ async function loadPartnerCalendar() {
                 renderCalendar();
             });
 
-            const monthControls = document.createElement('div');
+            itemField.append(itemLabel, itemSelect);
+            const todayButton = document.createElement('button');
+            todayButton.className = 'reservation-calendar-today';
+            todayButton.type = 'button';
+            todayButton.textContent = 'Aujourd’hui';
+            todayButton.addEventListener('click', () => {
+                selectedDate = todayIso();
+                const today = new Date(`${selectedDate}T12:00:00`);
+                displayedMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+                renderCalendar(selectedDate);
+            });
+            toolbar.append(itemField, todayButton);
+
+            const layout = document.createElement('div');
+            layout.className = 'reservation-calendar-layout';
+            const monthCard = document.createElement('section');
+            monthCard.className = 'reservation-calendar-panel reservation-calendar-month-card';
+            const monthHeader = document.createElement('div');
+            monthHeader.className = 'reservation-calendar-month-header';
             const monthLabel = document.createElement('h3');
-            monthLabel.textContent = new Intl.DateTimeFormat('fr-FR', {
-                month: 'long',
-                year: 'numeric',
-            }).format(displayedMonth);
+            monthLabel.setAttribute('aria-live', 'polite');
+            monthLabel.textContent = monthFormatter.format(displayedMonth);
+            const monthControls = document.createElement('div');
+            monthControls.className = 'reservation-calendar-month-controls';
             const previous = document.createElement('button');
+            previous.className = 'reservation-calendar-nav';
             previous.type = 'button';
             previous.textContent = '‹';
             previous.setAttribute('aria-label', 'Mois précédent');
-            previous.addEventListener('click', () => {
-                displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() - 1, 1);
-                renderCalendar();
-            });
+            previous.addEventListener('click', () => changeMonth(-1));
             const next = document.createElement('button');
+            next.className = 'reservation-calendar-nav';
             next.type = 'button';
             next.textContent = '›';
             next.setAttribute('aria-label', 'Mois suivant');
-            next.addEventListener('click', () => {
-                displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 1);
-                renderCalendar();
-            });
-            monthControls.append(previous, monthLabel, next);
-            toolbar.append(itemSelect, monthControls);
-            calendarRoot.append(toolbar);
+            next.addEventListener('click', () => changeMonth(1));
+            monthControls.append(previous, next);
+            monthHeader.append(monthLabel, monthControls);
+            monthCard.append(monthHeader);
 
-            const grid = document.createElement('div');
-            grid.className = 'reservation-calendar-grid';
+            const weekdayGrid = document.createElement('div');
+            weekdayGrid.className = 'reservation-calendar-weekdays';
             weekdays.forEach((weekday) => {
                 const heading = document.createElement('div');
                 heading.className = 'reservation-calendar-weekday';
                 heading.textContent = weekday;
-                grid.append(heading);
+                weekdayGrid.append(heading);
             });
+            monthCard.append(weekdayGrid);
 
             const monthStart = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), 1);
             const monthLength = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 0).getDate();
             const offset = (monthStart.getDay() + 6) % 7;
             const cellCount = Math.ceil((offset + monthLength) / 7) * 7;
+            const grid = document.createElement('div');
+            grid.className = 'reservation-calendar-grid';
             for (let index = 0; index < cellCount; index += 1) {
-                const date = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), index - offset + 1);
-                const day = document.createElement('div');
-                day.className = 'reservation-calendar-day';
-                const dayNumber = document.createElement('span');
+                const date = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), index - offset + 1, 12);
                 const isoDate = dateToIso(date);
-                const booking = annonce.reservations.find((reservation) =>
-                    isoDate >= reservation.date_debut && isoDate <= reservation.date_fin
-                );
+                const outsideMonth = date.getMonth() !== displayedMonth.getMonth();
+                const bookings = reservationsForDate(annonce, isoDate);
+                const day = document.createElement('button');
+                day.className = 'reservation-calendar-day';
+                day.type = 'button';
+                day.dataset.date = isoDate;
+                day.setAttribute('aria-pressed', String(isoDate === selectedDate));
+                day.setAttribute('aria-label', `${dayFormatter.format(date)}${bookings.length
+                    ? ` · ${bookings.length} réservation${bookings.length > 1 ? 's' : ''}`
+                    : ''}`);
+                const dayNumber = document.createElement('span');
+                dayNumber.className = 'reservation-calendar-day-number';
                 const withinAvailability = annonce.annonce_statut === 'active'
                     && isoDate >= annonce.date_disponibilite
-                    && (!annonce.date_fin_disponibilite || isoDate <= annonce.date_fin_disponibilite)
+                    && (!annonce.date_fin_disponibilite
+                        || isoDate < annonce.date_fin_disponibilite
+                        || (isoDate === annonce.date_fin_disponibilite
+                            && (!annonce.heure_fin_disponibilite
+                                || isoDate > todayIso()
+                                || annonce.heure_fin_disponibilite > new Date().toTimeString().slice(0, 8))))
                     && isoDate >= todayIso();
 
                 dayNumber.textContent = String(date.getDate());
                 day.append(dayNumber);
-                if (date.getMonth() !== displayedMonth.getMonth()) {
-                    day.classList.add('is-outside');
-                } else if (booking) {
+                if (bookings.length > 0) {
                     day.classList.add('is-blocked');
-                    const label = document.createElement('small');
-                    label.textContent = booking.statut === 'en_attente' ? 'Demande' : 'Réservé';
-                    day.append(label);
-                    day.title = `Période ${statusLabel(booking.statut).toLowerCase()}`;
-                } else if (withinAvailability) {
+                    const eventList = document.createElement('span');
+                    eventList.className = 'reservation-calendar-events';
+                    bookings.slice(0, 2).forEach((booking) => {
+                        const label = document.createElement('small');
+                        label.className = 'reservation-calendar-event';
+                        const state = booking.statut === 'en_attente' ? 'Demande' : 'Réservé';
+                        label.textContent = `${state} · ${reservationHours(booking)}`;
+                        eventList.append(label);
+                    });
+                    if (bookings.length > 2) {
+                        const more = document.createElement('small');
+                        more.className = 'reservation-calendar-more';
+                        more.textContent = `+${bookings.length - 2}`;
+                        eventList.append(more);
+                    }
+                    day.append(eventList);
+                    day.title = bookings
+                        .map((booking) => `${formatReservationPeriod(booking)} · ${statusLabel(booking.statut).toLowerCase()}`)
+                        .join('\n');
+                } else if (withinAvailability && !outsideMonth) {
                     day.classList.add('is-available');
                     const label = document.createElement('small');
+                    label.className = 'reservation-calendar-availability';
                     label.textContent = 'Disponible';
                     day.append(label);
+                    const availabilityNotes = [];
+                    if (isoDate === annonce.date_disponibilite && annonce.heure_disponibilite) {
+                        availabilityNotes.push(`À partir de ${annonce.heure_disponibilite.slice(0, 8)}`);
+                    }
+                    if (isoDate === annonce.date_fin_disponibilite && annonce.heure_fin_disponibilite) {
+                        availabilityNotes.push(`Jusqu’à ${annonce.heure_fin_disponibilite.slice(0, 8)}`);
+                    }
+                    day.title = availabilityNotes.join(' · ');
                 } else {
                     day.classList.add('is-outside');
-                    const label = document.createElement('small');
-                    label.textContent = 'Indisponible';
-                    day.append(label);
+                    if (!outsideMonth) {
+                        const label = document.createElement('small');
+                        label.className = 'reservation-calendar-availability';
+                        label.textContent = 'Indisponible';
+                        day.append(label);
+                    }
+                }
+                if (isoDate === selectedDate) {
+                    day.classList.add('is-selected');
                 }
                 if (isoDate === todayIso()) {
                     day.classList.add('is-today');
                 }
+                day.addEventListener('click', () => {
+                    selectedDate = isoDate;
+                    if (outsideMonth) {
+                        displayedMonth = new Date(date.getFullYear(), date.getMonth(), 1, 12);
+                    }
+                    renderCalendar(isoDate);
+                });
                 grid.append(day);
             }
-            calendarRoot.append(grid);
+
+            grid.addEventListener('keydown', (event) => {
+                const daySteps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+                const step = daySteps[event.key];
+                if (step === undefined) {
+                    return;
+                }
+                event.preventDefault();
+                const date = new Date(`${selectedDate}T12:00:00`);
+                date.setDate(date.getDate() + step);
+                selectedDate = dateToIso(date);
+                displayedMonth = new Date(date.getFullYear(), date.getMonth(), 1, 12);
+                renderCalendar(selectedDate);
+            });
+            monthCard.append(grid);
 
             const legend = document.createElement('div');
             legend.className = 'reservation-calendar-legend';
@@ -838,12 +1034,21 @@ async function loadPartnerCalendar() {
                 item.append(swatch, document.createTextNode(label));
                 legend.append(item);
             });
-            calendarRoot.append(legend);
+            monthCard.append(legend);
+
+            layout.append(monthCard);
+            calendarRoot.append(toolbar, layout);
+            if (focusDate) {
+                calendarRoot.querySelector(`[data-date="${focusDate}"]`)?.focus();
+            }
         }
 
         renderCalendar();
     } catch (error) {
-        calendarRoot.textContent = error.message;
+        const failure = document.createElement('p');
+        failure.className = 'space-empty';
+        failure.textContent = error.message;
+        calendarRoot.replaceChildren(failure);
     }
 }
 

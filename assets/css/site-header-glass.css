@@ -1,0 +1,202 @@
+.site-header:not(.home-header) {
+    position: relative;
+    z-index: 20;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+}
+
+.site-header:not(.home-header) .nav {
+    position: relative;
+    isolation: isolate;
+    width: min(1320px, calc(100% - 32px));
+    min-height: 58px;
+    align-items: center;
+    gap: 16px;
+    margin-inline: auto;
+    padding: 5px 14px;
+    border: 1px solid #ffffff38;
+    border-radius: 999px;
+    background: linear-gradient(145deg, #492d65e8, #291449d9);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: inset 1px 1px 0 #ffffff45, inset -1px -1px 0 #ffffff1f, 0 10px 24px #12092370;
+}
+
+.site-header:not(.home-header) .nav::before,
+.site-header:not(.home-header) .nav::after {
+    position: absolute;
+    right: 18px;
+    left: 18px;
+    height: 1px;
+    content: "";
+    pointer-events: none;
+}
+
+.site-header:not(.home-header) .nav::before {
+    top: 1px;
+    background: linear-gradient(90deg, transparent, #ffffff8c 22%, #ffffff45 78%, transparent);
+}
+
+.site-header:not(.home-header) .nav::after {
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, #d5b9ff99 25%, #d5b9ff99 75%, transparent);
+}
+
+.site-header:not(.home-header) .brand,
+.site-header:not(.home-header) .nav-actions {
+    position: relative;
+    z-index: 1;
+}
+
+.site-header:not(.home-header) .nav-actions {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.site-header:not(.home-header) .nav-actions > .button {
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.outline {
+    position: relative;
+    border-color: #ffffff45;
+    background: #ffffff12;
+    box-shadow: inset 1px 1px 0 #ffffff20;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.outline::after {
+    position: absolute;
+    right: 12px;
+    bottom: -1px;
+    left: 12px;
+    height: 8px;
+    border-top: 1px solid #d5b9ff;
+    border-radius: 50% 50% 0 0;
+    content: "";
+    filter: drop-shadow(0 0 4px #c69bff);
+    opacity: 0;
+    transform: translateY(3px) scaleX(.7);
+    transition: opacity .18s, transform .18s;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.outline:hover::after,
+.site-header:not(.home-header) .nav-actions > .button.outline:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0) scaleX(1);
+}
+
+.site-header:not(.home-header) .nav-actions > .button.outline:hover {
+    background: #ffffff24;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.quiet {
+    border-color: #ffffff45;
+    background: #ffffff12;
+    color: #f4edff;
+    box-shadow: inset 1px 1px 0 #ffffff20;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.quiet:hover {
+    background: #ffffff24;
+}
+
+.site-header:not(.home-header) .nav-actions > .button.primary {
+    border: 1px solid #ffffff35;
+    box-shadow: inset 1px 1px 0 #ffffff30, 0 8px 24px #7648d635;
+}
+
+.site-header:not(.home-header) .nav-actions > .button:hover {
+    transform: translateY(-1px);
+}
+
+.site-header:not(.home-header) .nav-link {
+    position: relative;
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    margin-left: 0;
+    padding: 8px 13px;
+    border: 1px solid #ffffff35;
+    border-radius: 999px;
+    background: #ffffff0d;
+    box-shadow: inset 1px 1px 0 #ffffff16;
+    color: #eee5ff;
+    font-size: 14px;
+    transition: color .18s, background .18s, border-color .18s;
+}
+
+.site-header:not(.home-header) .nav-link:hover,
+.site-header:not(.home-header) .nav-link:focus-visible {
+    color: #fff;
+}
+.site-header:not(.home-header) .nav-link:hover {
+    border-color: #ffffff75;
+    background: #ffffff20;
+}
+
+.site-header:not(.home-header) .nav-actions > .button:focus-visible,
+.site-header:not(.home-header) .nav-link:focus-visible {
+    outline: 2px solid #e1ccff;
+    outline-offset: 3px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .site-header:not(.home-header) .nav {
+        background: #291449;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .site-header:not(.home-header) .nav {
+        background: #291449;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@media (max-width: 850px) {
+    .site-header:not(.home-header) .nav {
+        width: calc(100% - 36px);
+        gap: 9px;
+        padding-inline: 10px;
+    }
+
+    .site-header:not(.home-header) .nav-actions {
+        gap: 7px;
+    }
+
+    .site-header:not(.home-header) .nav-actions > .button {
+        padding: 7px 9px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .site-header:not(.home-header) .nav {
+        min-height: 70px;
+        flex-wrap: wrap;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 22px;
+    }
+
+    .site-header:not(.home-header) .brand {
+        font-size: 20px;
+    }
+
+    .site-header:not(.home-header) .brand svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    .site-header:not(.home-header) .nav-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+}

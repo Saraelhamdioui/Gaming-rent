@@ -11,13 +11,31 @@ if ($baseUrl === '/') {
 $db = Database::connection();
 $listingSql = "SELECT a.id AS annonce_id, o.nom, o.photo, c.nom AS categorie,
                       a.prix_jour, COALESCE(NULLIF(u.ville, ''), a.ville) AS ville,
+                      a.date_disponibilite, a.heure_disponibilite,
+                      a.date_fin_disponibilite, a.heure_fin_disponibilite,
                       a.premium_debut, a.premium_fin
                FROM annonce a
                JOIN objet o ON o.id = a.objet_id
                JOIN categorie c ON c.id = o.categorie_id
                LEFT JOIN utilisateur u ON u.id = o.partenaire_id
                WHERE a.statut = 'active'
-                 AND (a.date_fin_disponibilite IS NULL OR a.date_fin_disponibilite >= CURDATE())";
+                 AND (
+                   a.date_fin_disponibilite IS NULL
+                   OR TIMESTAMP(a.date_fin_disponibilite, COALESCE(a.heure_fin_disponibilite, '23:59:59')) >= NOW()
+                 )
+                 AND NOT EXISTS (
+                   SELECT 1 FROM reservation r
+                   WHERE r.annonce_id = a.id
+                     AND (
+                       (r.statut = 'en_attente'
+                         AND r.date_creation > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                         AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) > NOW())
+                       OR (
+                         r.statut IN ('confirmee', 'en_cours')
+                         AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) > NOW()
+                       )
+                     )
+                 )";
 
 $premiumQuery = $db->query(
     $listingSql . " AND a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()
@@ -160,6 +178,14 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
                 <h3><a href="<?= $escape($reservationUrl($annonce)) ?>"><?= $escape($annonce['nom']) ?></a></h3>
                 <p class="home-product-price"><?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> MAD <span>/ jour</span></p>
                 <p class="home-product-city"><span aria-hidden="true">⌖</span> <?= $escape($annonce['ville']) ?></p>
+                <p class="home-product-city">
+                    Disponible dès <?= $escape(date('d/m/Y', strtotime($annonce['date_disponibilite']))) ?>
+                    <?= $annonce['heure_disponibilite'] ? 'à ' . $escape(substr($annonce['heure_disponibilite'], 0, 8)) : '' ?>
+                    <?php if ($annonce['date_fin_disponibilite']): ?>
+                        · jusqu’au <?= $escape(date('d/m/Y', strtotime($annonce['date_fin_disponibilite']))) ?>
+                        <?= $annonce['heure_fin_disponibilite'] ? 'à ' . $escape(substr($annonce['heure_fin_disponibilite'], 0, 8)) : '' ?>
+                    <?php endif; ?>
+                </p>
                 <?php if ($user && $user['role'] === 'client'): ?>
                     <a class="home-rent-link" href="<?= $escape($reservationUrl($annonce)) ?>">Réserver <span aria-hidden="true">→</span></a>
                 <?php endif; ?>
@@ -217,11 +243,13 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
         </a>
         <a class="nav-link" href="<?= $baseUrl ?>/">Accueil</a>
         <a class="nav-link" href="#univers">Catégories</a>
-        <form class="home-nav-search" action="<?= $catalogueUrl ?>" method="get" role="search">
-            <label class="visually-hidden" for="nav-query">Rechercher dans le catalogue</label>
-            <input id="nav-query" type="search" name="q" placeholder="Rechercher un jeu, une console..." maxlength="100">
-            <button class="search-beam" type="submit" aria-label="Rechercher"><span aria-hidden="true">⌕</span></button>
-        </form>
+        <?php if ($user && in_array($user['role'], ['client', 'partenaire'], true)): ?>
+            <form class="home-nav-search" action="<?= $catalogueUrl ?>" method="get" role="search">
+                <label class="visually-hidden" for="nav-query">Rechercher dans le catalogue</label>
+                <input id="nav-query" type="search" name="q" placeholder="Rechercher un jeu, une console..." maxlength="100">
+                <button class="search-beam" type="submit" aria-label="Rechercher"><span aria-hidden="true">⌕</span></button>
+            </form>
+        <?php endif; ?>
         <div class="nav-actions">
             <?php if ($user): ?>
                 <?php if ($canUseFavorites): ?>
