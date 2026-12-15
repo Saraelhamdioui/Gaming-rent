@@ -1,31 +1,58 @@
 <?php
 declare(strict_types=1);
-// Importe Database/schema.sql (création de la base, tables, vues, trigger, catégories).
-// Usage : php import_auto.php
 
-if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI uniquement.'); }
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI uniquement.');
+}
 
-$host = getenv('DB_HOST') ?: '127.0.0.1';
-$port = getenv('DB_PORT') ?: '3307';
-$user = getenv('DB_USER') ?: 'root';
-$pass = getenv('DB_PASS') ?: '';
+require_once dirname(__DIR__) . '/Config/database.php';
 
-$pdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-]);
+$path = dirname(__DIR__) . '/Database/gamingrent.sql';
+
+if (!is_readable($path)) {
+    exit("Fichier gamingrent.sql introuvable.\n");
+}
+
+$pdo = Database::connection();
+
+if ($pdo->query('SHOW FULL TABLES')->fetchColumn() !== false) {
+    exit("Import annule : la base doit etre vide.\n");
+}
 
 $delimiter = ';';
 $buffer = '';
 $count = 0;
-foreach (file(dirname(__DIR__) . '/Database/schema.sql', FILE_IGNORE_NEW_LINES) as $line) {
+
+foreach (file($path, FILE_IGNORE_NEW_LINES) as $line) {
     $trim = trim($line);
-    if ($buffer === '' && ($trim === '' || str_starts_with($trim, '--'))) continue;
-    if (stripos($trim, 'DELIMITER ') === 0) { $delimiter = trim(substr($trim, 10)); continue; }
+
+    if ($buffer === '' && ($trim === '' || str_starts_with($trim, '--'))) {
+        continue;
+    }
+
+    if (stripos($trim, 'DELIMITER ') === 0) {
+        $delimiter = trim(substr($trim, 10));
+        continue;
+    }
+
     $buffer .= $line . "\n";
+
     if (str_ends_with($trim, $delimiter)) {
         $sql = trim(substr(rtrim($buffer), 0, -strlen($delimiter)));
-        if ($sql !== '') { $pdo->exec($sql); $count++; }
+
+        if ($sql !== '') {
+            if (preg_match('/^SELECT\b/i', $sql)) {
+                $pdo->query($sql)->closeCursor();
+            } else {
+                $pdo->exec($sql);
+            }
+
+            $count++;
+        }
+
         $buffer = '';
     }
 }
-echo "Import terminé : {$count} instructions exécutées.\n";
+
+echo "Import termine : {$count} instructions executees.\n";
