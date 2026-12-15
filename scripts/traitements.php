@@ -41,6 +41,7 @@ foreach ($reviews->pendingReminders() as $row) {
     }
 }
 $notifications = new Notification($db);
+Notification::safeSyncEvaluationReminders($db);
 $sent = 0;
 foreach ($notifications->pendingEmails() as $row) {
     $id = (int) $row['id'];

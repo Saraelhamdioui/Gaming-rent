@@ -25,9 +25,9 @@ final class Reservation
     {
         $sql = 'INSERT INTO reservation
                 (annonce_id, client_id, date_debut, heure_debut, date_fin, heure_fin, livraison,
-                 frais_livraison, adresse_livraison, prix_total)
+                 frais_livraison, adresse_livraison, prix_total, prix_jour_applique, remise_pourcentage)
                 VALUES (:annonce, :client, :debut, :heure_debut, :fin, :heure_fin,
-                        :livraison, :delivery_fee, :adresse, :prix)';
+                        :livraison, :delivery_fee, :adresse, :prix, :daily_price, :discount)';
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
@@ -41,6 +41,8 @@ final class Reservation
             ':delivery_fee' => $data['frais_livraison'],
             ':adresse' => $data['adresse_livraison'],
             ':prix' => $data['prix_total'],
+            ':daily_price' => $data['prix_jour_applique'],
+            ':discount' => $data['remise_pourcentage'],
         ]);
 
         return (int) $this->db->lastInsertId();
@@ -154,14 +156,19 @@ final class Reservation
         return $stmt->rowCount() === 1;
     }
 
-    public function updateDeliveryStatus(int $id, string $status, array $currentStatuses): bool
+    public function updateDeliveryStatus(
+        int $id,
+        string $status,
+        string $currentDeliveryStatus,
+        array $currentStatuses
+    ): bool
     {
         $placeholders = implode(', ', array_fill(0, count($currentStatuses), '?'));
         $stmt = $this->db->prepare(
             "UPDATE reservation SET etat_remise = ?
-             WHERE id = ? AND statut IN ($placeholders)"
+             WHERE id = ? AND etat_remise = ? AND statut IN ($placeholders)"
         );
-        $stmt->execute(array_merge([$status, $id], $currentStatuses));
+        $stmt->execute(array_merge([$status, $id, $currentDeliveryStatus], $currentStatuses));
         return $stmt->rowCount() === 1;
     }
 
@@ -176,11 +183,12 @@ final class Reservation
             ? ' JOIN utilisateur c ON c.id = r.client_id'
             : '';
 
-        return 'SELECT r.*, a.id AS annonce_id, a.prix_jour, a.ville,
+        return 'SELECT r.*, a.id AS annonce_id, r.prix_jour_applique AS prix_jour, a.ville,
                        a.date_disponibilite, a.heure_disponibilite,
                        a.date_fin_disponibilite, a.heure_fin_disponibilite,
                        a.statut AS annonce_statut,
                        a.premium_debut, a.premium_fin,
+                       a.premium_duree,
                        (a.statut = \'active\'
                            AND (a.premium_debut IS NULL OR a.premium_debut <= CURDATE())
                            AND a.premium_fin >= CURDATE()) AS est_premium,

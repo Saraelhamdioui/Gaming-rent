@@ -12,6 +12,10 @@ $db = Database::connection();
 $reservationModel = new Reservation($db);
 $reservationModel->expirePending();
 $espace = new Espace($db);
+$notificationModel = new Notification($db);
+Notification::safeSyncEvaluationReminders($db);
+$notifications = $notificationModel->history((int) $user['id'], 8);
+$unreadNotificationCount = $notificationModel->unreadCount((int) $user['id']);
 $reclamationModel = new Reclamation($db);
 $isClient = $user['role'] === 'client';
 $avatarInitials = strtoupper(substr($user['prenom'], 0, 1) . substr($user['nom'], 0, 1));
@@ -62,7 +66,6 @@ $userComplaints = $reclamationModel->forAuthor((int) $user['id']);
 
 if ($isClient) {
     $reservations = $espace->clientReservations((int) $user['id']);
-    $notifications = $espace->clientNotifications((int) $user['id']);
     $reviews = $espace->clientReviews((int) $user['id']);
     $alertsEnabled = $espace->clientAlertsEnabled((int) $user['id']);
 } else {
@@ -71,12 +74,8 @@ if ($isClient) {
 }
 $pendingEvaluations = $espace->pendingEvaluations((int) $user['id'], $isClient ? 'client' : 'partenaire');
 $pendingEvaluationCount = count($pendingEvaluations);
-$notificationCount = $isClient
-    ? count($notifications) + $pendingEvaluationCount
-    : $stats['locations_en_attente'] + $pendingEvaluationCount;
-$notificationHref = $isClient
-    ? ($pendingEvaluationCount > 0 ? '#reservations' : '#notifications')
-    : ($pendingEvaluationCount > 0 ? '#notifications' : $baseUrl . '/mes-reservations?statut=en_attente');
+$notificationCount = $unreadNotificationCount;
+$notificationHref = '#notifications';
 
 $reservationStatus = [
     'en_attente' => 'En attente',
@@ -152,7 +151,7 @@ $deliveryStatus = [
                 <a href="#profil" data-client-tab="profil"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="space-nav-label">Mon profil</span></a>
                 <a href="<?= $baseUrl ?>/mes-reservations" data-client-tab="reservations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="space-nav-label">Mes réservations</span><?php if ($pendingEvaluationCount > 0): ?><span class="space-side-count"><?= $pendingEvaluationCount ?></span><?php endif; ?></a>
                 <a href="#messages"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="space-nav-label">Messages</span></a>
-                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if (count($notifications) > 0): ?><span class="space-side-count"><?= count($notifications) ?></span><?php endif; ?></a>
+                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($unreadNotificationCount > 0): ?><span class="space-side-count"><?= $unreadNotificationCount ?></span><?php endif; ?></a>
                 <a href="#avis"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span><span class="space-nav-label">Mes avis</span></a>
                 <a href="#reclamations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="M12 8v4m0 4h.01"/></svg></span><span class="space-nav-label">Réclamations</span></a>
                 <a href="#parametres" data-client-tab="parametres"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7Z"/></svg></span><span class="space-nav-label">Paramètres</span></a>
@@ -160,7 +159,7 @@ $deliveryStatus = [
                 <a class="is-current" href="<?= $baseUrl ?>/espace"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/></svg></span><span class="space-nav-label">Mon tableau de bord</span></a>
                 <a href="<?= $baseUrl ?>/mes-annonces"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/></svg></span><span class="space-nav-label">Mes annonces</span></a>
                 <a href="<?= $baseUrl ?>/mes-reservations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m5 5 2 2 4-4"/></svg></span><span class="space-nav-label">Mes locations</span><?php if ($stats['locations_en_attente'] > 0): ?><span class="space-side-count"><?= $stats['locations_en_attente'] ?></span><?php endif; ?></a>
-                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($pendingEvaluationCount > 0): ?><span class="space-side-count"><?= $pendingEvaluationCount ?></span><?php endif; ?></a>
+                <a href="#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($unreadNotificationCount > 0): ?><span class="space-side-count"><?= $unreadNotificationCount ?></span><?php endif; ?></a>
                 <a href="#messages"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="space-nav-label">Messages</span></a>
                 <a href="<?= $baseUrl ?>/mes-avis"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span><span class="space-nav-label">Mes avis</span></a>
                 <a href="#reclamations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="M12 8v4m0 4h.01"/></svg></span><span class="space-nav-label">Réclamations</span></a>
@@ -213,7 +212,10 @@ $deliveryStatus = [
                                 <?php endif; ?>
                                 <div class="space-reservation-details">
                                     <strong><?= $escape($reservation['objet']) ?></strong>
-                                    <span><?= number_format((float) $reservation['prix_jour'], 0, ',', ' ') ?> MAD / jour</span>
+                                    <span><?= number_format((float) $reservation['prix_jour'], 2, ',', ' ') ?> MAD / jour</span>
+                                    <?php if ((float) $reservation['remise_pourcentage'] > 0): ?>
+                                        <span>Remise Premium appliquée : -<?= (int) $reservation['remise_pourcentage'] ?> %</span>
+                                    <?php endif; ?>
                                     <span>Total : <?= number_format((float) $reservation['prix_total'], 2, ',', ' ') ?> MAD</span>
                                     <?php if ($reservation['livraison'] && (float) $reservation['frais_livraison'] > 0): ?>
                                         <span>Dont <?= number_format((float) $reservation['frais_livraison'], 2, ',', ' ') ?> MAD de livraison</span>
@@ -232,9 +234,9 @@ $deliveryStatus = [
             <section id="notifications" class="space-section" data-client-section>
                 <div class="space-heading">
                     <div>
-                        <p class="space-eyebrow">ACTUALITÉS DE VOS ANNONCES</p>
+                        <p class="space-eyebrow">ACTUALITÉS DE VOTRE COMPTE</p>
                         <h2>Mes notifications</h2>
-                        <a class="space-text-link" href="<?= $baseUrl ?>/notifications">Gérer mes abonnements et notifications</a>
+                        <a class="space-text-link" href="<?= $baseUrl ?>/notifications">Voir l’historique complet</a>
                     </div>
                 </div>
                 <?php if ($notifications === []): ?>
@@ -242,9 +244,16 @@ $deliveryStatus = [
                 <?php else: ?>
                     <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications">
                         <?php foreach ($notifications as $notification): ?>
+                            <?php $presentation = $notificationModel->presentation($notification, $baseUrl, $user['role']); ?>
                             <article>
-                                <span class="space-notification-dot" aria-hidden="true"></span>
-                                <p><strong><?= $notification['type'] === 'ajout' ? 'Nouvelle annonce' : 'Annonce modifiée' ?></strong> · <?= $escape($notification['objet']) ?></p>
+                                <?php if (!$notification['lue']): ?><span class="space-notification-dot" aria-hidden="true"></span><?php endif; ?>
+                                <p>
+                                    <?php if ($presentation['evaluation_done']): ?>
+                                        <span class="notification-evaluation-done"><?= $escape($presentation['text']) ?></span>
+                                    <?php else: ?>
+                                        <a href="<?= $escape($presentation['href']) ?>"><?= $escape($presentation['text']) ?></a>
+                                    <?php endif; ?>
+                                </p>
                                 <time><?= date('d/m/Y', strtotime($notification['date_envoi'])) ?></time>
                             </article>
                         <?php endforeach; ?>
@@ -257,6 +266,10 @@ $deliveryStatus = [
                     <div>
                         <p class="space-eyebrow">VOTRE HISTORIQUE</p>
                         <h2>Mes avis</h2>
+                        <p class="space-profile-subtitle">
+                            Chaque avis indique ce que vous avez noté. Les étoiles correspondent à votre note sur 5 ;
+                            le commentaire est facultatif.
+                        </p>
                     </div>
                 </div>
                 <?php if ($reviews === []): ?>
@@ -264,7 +277,23 @@ $deliveryStatus = [
                 <?php else: ?>
                     <div class="space-review-list" data-space-pagination-items="article" data-space-pagination-label="avis">
                         <?php foreach ($reviews as $review): ?>
-                            <article><strong><?= $escape($review['objet']) ?></strong><span><?= str_repeat('★', (int) $review['note']) ?><?= str_repeat('☆', 5 - (int) $review['note']) ?></span><p><?= $escape($review['commentaire'] ?? '') ?></p></article>
+                            <?php
+                            $reviewTarget = $review['cible'] === 'objet' ? 'le matériel' : 'le partenaire';
+                            $reviewNote = (int) $review['note'];
+                            ?>
+                            <article>
+                                <strong><?= $escape($review['objet']) ?> · Votre avis sur <?= $reviewTarget ?></strong>
+                                <span aria-label="Votre note sur <?= $reviewTarget ?> : <?= $reviewNote ?> sur 5">
+                                    Note : <?= $reviewNote ?>/5 ·
+                                    <?= str_repeat('★', $reviewNote) ?><?= str_repeat('☆', 5 - $reviewNote) ?>
+                                </span>
+                                <p><strong>Votre commentaire sur <?= $reviewTarget ?> :</strong>
+                                    <?= $review['commentaire'] !== null && $review['commentaire'] !== ''
+                                        ? $escape($review['commentaire'])
+                                        : 'Aucun commentaire ajouté.' ?>
+                                </p>
+                                <time>Déposé le <?= date('d/m/Y', strtotime($review['date_soumission'])) ?></time>
+                            </article>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -564,8 +593,27 @@ $deliveryStatus = [
                     <div>
                         <p class="space-eyebrow">SUIVI DE VOS LOCATIONS</p>
                         <h2>Mes notifications</h2>
+                        <a class="space-text-link" href="<?= $baseUrl ?>/notifications">Voir l’historique complet</a>
                     </div>
                 </div>
+                <?php if ($notifications !== []): ?>
+                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications">
+                        <?php foreach ($notifications as $notification): ?>
+                            <?php $presentation = $notificationModel->presentation($notification, $baseUrl, $user['role']); ?>
+                            <article>
+                                <?php if (!$notification['lue']): ?><span class="space-notification-dot" aria-hidden="true"></span><?php endif; ?>
+                                <p>
+                                    <?php if ($presentation['evaluation_done']): ?>
+                                        <span class="notification-evaluation-done"><?= $escape($presentation['text']) ?></span>
+                                    <?php else: ?>
+                                        <a href="<?= $escape($presentation['href']) ?>"><?= $escape($presentation['text']) ?></a>
+                                    <?php endif; ?>
+                                </p>
+                                <time><?= date('d/m/Y', strtotime($notification['date_envoi'])) ?></time>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 <?php if ($pendingEvaluations !== []): ?>
                     <div class="space-evaluation-alert" role="status">
                         <div>

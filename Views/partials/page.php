@@ -73,9 +73,14 @@ function reviewList(array $reviews): void
     }
     echo '<div class="space-review-list">';
     foreach ($reviews as $review) {
-        echo '<article><strong>' . e($review['auteur']) . '</strong><span>'
-            . str_repeat('★', (int) $review['note']) . str_repeat('☆', 5 - (int) $review['note'])
-            . '</span><p>' . e($review['commentaire']) . '</p></article>';
+        $note = (int) $review['note'];
+        $comment = $review['commentaire'] !== null && $review['commentaire'] !== ''
+            ? e($review['commentaire'])
+            : 'Aucun commentaire ajouté.';
+        echo '<article><strong>' . e($review['auteur']) . '</strong><span aria-label="Note : '
+            . $note . ' sur 5">Note : ' . $note . '/5 · '
+            . str_repeat('★', $note) . str_repeat('☆', 5 - $note)
+            . '</span><p><strong>Commentaire :</strong> ' . $comment . '</p></article>';
     }
     echo '</div>';
 }

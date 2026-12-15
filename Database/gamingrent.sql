@@ -97,6 +97,7 @@ CREATE TABLE annonce (
   statut ENUM('active','archivee') NOT NULL DEFAULT 'active',
   premium_debut DATE NULL,
   premium_fin DATE NULL,
+  premium_duree SMALLINT NULL,
   date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   date_modification DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (objet_id) REFERENCES objet(id) ON DELETE CASCADE,
@@ -143,6 +144,8 @@ CREATE TABLE reservation (
   frais_livraison DECIMAL(8,2) NOT NULL DEFAULT 0,
   adresse_livraison VARCHAR(255) NULL,
   prix_total DECIMAL(10,2) NOT NULL,
+  prix_jour_applique DECIMAL(8,2) NOT NULL DEFAULT 0,
+  remise_pourcentage DECIMAL(5,2) NOT NULL DEFAULT 0,
   etat_remise ENUM('a_preparer','prete','en_cours','effectuee') NOT NULL DEFAULT 'a_preparer',
   statut ENUM('en_attente','confirmee','en_cours','terminee','refusee','annulee','expiree') NOT NULL DEFAULT 'en_attente',
   date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -189,13 +192,18 @@ CREATE TABLE favori (
 CREATE TABLE notification (
   id INT AUTO_INCREMENT PRIMARY KEY,
   utilisateur_id INT NOT NULL,
-  annonce_id INT NOT NULL,
-  type ENUM('ajout','modification') NOT NULL,
+  annonce_id INT NULL,
+  reservation_id INT NULL,
+  type VARCHAR(48) NOT NULL,
+  event_key VARCHAR(160) NULL,
   lue BOOLEAN NOT NULL DEFAULT FALSE,
   email_envoye_le DATETIME NULL,
   date_envoi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_notification_event (utilisateur_id, event_key),
+  INDEX idx_notification_user_unread (utilisateur_id, lue, date_envoi),
   FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
-  FOREIGN KEY (annonce_id) REFERENCES annonce(id) ON DELETE CASCADE
+  FOREIGN KEY (annonce_id) REFERENCES annonce(id) ON DELETE CASCADE,
+  FOREIGN KEY (reservation_id) REFERENCES reservation(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE rappel_avis (
@@ -239,7 +247,12 @@ SELECT a.id AS annonce_id, o.nom AS nom, o.nom AS objet, o.description, o.catego
        a.date_disponibilite, a.heure_disponibilite,
        a.date_fin_disponibilite, a.heure_fin_disponibilite,
        a.date_creation,
-       (a.premium_fin IS NOT NULL AND a.premium_fin>=CURDATE()) AS est_premium,
+       (a.premium_debut IS NOT NULL AND a.premium_debut<=CURDATE()
+        AND a.premium_fin>=CURDATE()) AS est_premium,
+       a.premium_duree,
+       CASE WHEN a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()
+            THEN CASE a.premium_duree WHEN 7 THEN 10 WHEN 15 THEN 15 WHEN 30 THEN 20 ELSE 0 END
+            ELSE 0 END AS remise_pourcentage,
        (SELECT ROUND(AVG(e.note),2) FROM evaluation e JOIN reservation r ON r.id=e.reservation_id
         WHERE r.annonce_id=a.id AND e.cible='objet' AND e.visible=TRUE) AS note_objet,
        (SELECT ROUND(AVG(e.note),2) FROM evaluation e

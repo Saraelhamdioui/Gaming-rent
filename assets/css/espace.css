@@ -117,10 +117,11 @@ body.space-partner-body.space-dashboard-view .space-topbar > a[href$="/espace"] 
 .space-review-list article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px; border-bottom: 1px solid #eee8f5; font-size: 11px; }
 .space-review-list article > span { color: #8e56c0; letter-spacing: 1px; }
 .space-review-list article p { grid-column: 1 / -1; margin: 0; color: #675a75; }
+.space-review-list article time { grid-column: 1 / -1; color: #756a82; font-size: 10px; }
 .space-messages-section { display: flex; height: calc(100vh - 110px); min-height: 0; flex-direction: column; overflow: hidden; }
 .space-messages-section > .space-heading { flex: 0 0 auto; }
 .space-messages-section > .messages-layout { min-height: 0; flex: 1 1 auto; }
-.space-profile-subtitle { margin: 5px 0 0; color: #655975; font-size: 12px; }
+.space-profile-subtitle { max-width: 760px; margin: 5px 0 0; color: #655975; font-size: 12px; line-height: 1.5; }
 .space-profile-form, .space-password-details form { display: grid; gap: 14px; }
 .space-profile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .space-profile-field { display: grid; gap: 7px; color: #281741; font-size: 11px; font-weight: 700; }
@@ -244,10 +245,6 @@ body.space-partner-body.space-dashboard-view .space-topbar > a[href$="/espace"] 
 .reservation-calendar-legend .legend-reserved { background: #fff3f3; border-color: #efc7c7; }
 .reservation-calendar-legend .legend-unavailable { background: #f3f0f6; border-color: #e3d8ef; }
 .reservation-calendar button:focus-visible { outline: 2px solid #7932c5; outline-offset: 2px; }
-.reservation-premium-form { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid #e3d8ef; border-radius: 7px; background: #fbf8ff; }
-.reservation-premium-form label { display: grid; gap: 5px; font-size: 11px; font-weight: 700; }
-.reservation-premium-form select { min-height: 34px; padding: 6px 9px; border: 1px solid #cbbce1; border-radius: 5px; background: #fff; color: #352348; }
-.reservation-premium-form button { justify-self: start; }
 .space-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .space-detail-actions a.p3-action { display: inline-flex; align-items: center; background: #7932c5; color: #fff; }
 .space-detail-dialog .button.outline { border-color: #cbbce1; background: #fff; color: #352348; }
@@ -386,7 +383,12 @@ body.space-partner-body.space-dashboard-view .space-topbar > a[href$="/espace"] 
 .space-layout.is-wide { grid-template-columns: minmax(0, 1100px); }
 .page-form { display: grid; gap: 10px; max-width: 560px; }
 .page-form input, .page-form select, .page-form textarea, .page-inline input, .page-inline select { padding: 8px; border: 1px solid #d8cdec; border-radius: 8px; font: inherit; }
+.notification-preferences .page-inline input,
+.notification-preferences .page-inline select { background: #fff; color: #352348; color-scheme: light; }
+.notification-preferences .page-inline input::placeholder { color: #81758d; opacity: 1; }
+.notification-preferences .page-inline select option { background: #fff; color: #352348; }
 .page-inline { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0; }
+.notification-evaluation-done { display: inline-block; padding: 5px 9px; border: 1px solid #ddd7e5; border-radius: 6px; background: #efedf2; color: #6e6878; font-weight: 650; }
 
 body.space-sidebar-collapsed .space-sidebar { transform: translateX(-100%); visibility: hidden; }
 body.space-sidebar-collapsed .space-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -761,6 +763,7 @@ body.space-partner-body.space-dashboard-view #tableau-de-bord .space-rental-acti
 .evaluation-heading { text-align: center; }
 .evaluation-heading h1 { margin: 0 0 8px; color: #281741; font-size: clamp(22px, 3vw, 30px); }
 .evaluation-heading p { margin: 0; color: #675a75; }
+.evaluation-heading .evaluation-instructions { max-width: 680px; margin: 12px auto 0; padding: 10px 12px; border-radius: 6px; background: #f7f3fb; color: #51435f; font-size: 13px; line-height: 1.5; }
 .evaluation-form { display: grid; width: 100%; max-width: none; gap: 18px; }
 .evaluation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .evaluation-grid.is-single { grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -775,6 +778,7 @@ body.space-partner-body.space-dashboard-view #tableau-de-bord .space-rental-acti
 }
 .evaluation-rating { display: grid; justify-items: center; gap: 5px; margin: 0 0 14px; }
 .evaluation-label { color: #51435f; font-size: 14px; font-weight: 750; }
+.evaluation-help { max-width: 360px; color: #675a75; font-size: 12px; line-height: 1.45; text-align: center; }
 .evaluation-stars { display: flex; min-height: 42px; align-items: center; flex-direction: row-reverse; justify-content: center; gap: 3px; }
 .evaluation-stars input {
     position: absolute;

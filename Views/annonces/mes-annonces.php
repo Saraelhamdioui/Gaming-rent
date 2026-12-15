@@ -5,11 +5,15 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
 $avatarInitials = strtoupper(substr($user['prenom'], 0, 1) . substr($user['nom'], 0, 1));
 $pendingEvaluationCount = 0;
 $pendingReservationCount = 0;
+$unreadNotificationCount = 0;
 if ($user['role'] === 'partenaire') {
-    $espace = new Espace(Database::connection());
+    $db = Database::connection();
+    $espace = new Espace($db);
     $pendingEvaluationCount = count($espace->pendingEvaluations((int) $user['id'], 'partenaire'));
     $pendingReservationCount = $espace->partnerStats((int) $user['id'])['locations_en_attente'];
-    $headerNotificationCount = $pendingEvaluationCount + $pendingReservationCount;
+    Notification::safeSyncEvaluationReminders($db);
+    $unreadNotificationCount = (new Notification($db))->unreadCount((int) $user['id']);
+    $headerNotificationCount = $unreadNotificationCount;
 }
 ?>
 <!DOCTYPE html>
@@ -38,7 +42,7 @@ if ($user['role'] === 'partenaire') {
         <a href="<?= $baseUrl ?>/espace">Mon espace</a>
         <?php require __DIR__ . '/../partials/space-search.php'; ?>
         <?php if ($user['role'] === 'partenaire'): ?>
-            <a class="space-bell" href="<?= $baseUrl ?>/espace#notifications" aria-label="<?= $headerNotificationCount > 0 ? $headerNotificationCount . ' notifications' : 'Notifications' ?>">
+            <a class="space-bell" href="<?= $baseUrl ?>/notifications" aria-label="<?= $headerNotificationCount > 0 ? $headerNotificationCount . ' notifications' : 'Notifications' ?>">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
                 <?php if ($headerNotificationCount > 0): ?><span class="space-bell-count"><?= $headerNotificationCount > 99 ? '99+' : $headerNotificationCount ?></span><?php endif; ?>
             </a>
@@ -56,7 +60,7 @@ if ($user['role'] === 'partenaire') {
             <a href="<?= $baseUrl ?>/espace"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/></svg></span><span class="space-nav-label">Mon tableau de bord</span></a>
             <a class="is-current" href="<?= $baseUrl ?>/mes-annonces"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/></svg></span><span class="space-nav-label">Mes annonces</span></a>
             <a href="<?= $baseUrl ?>/mes-reservations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="space-nav-label">Mes locations</span><?php if ($pendingReservationCount > 0): ?><span class="space-side-count"><?= $pendingReservationCount ?></span><?php endif; ?></a>
-            <a href="<?= $baseUrl ?>/espace#notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($pendingEvaluationCount > 0): ?><span class="space-side-count"><?= $pendingEvaluationCount ?></span><?php endif; ?></a>
+            <a href="<?= $baseUrl ?>/notifications"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></span><span class="space-nav-label">Mes notifications</span><?php if ($unreadNotificationCount > 0): ?><span class="space-side-count"><?= $unreadNotificationCount ?></span><?php endif; ?></a>
             <a href="<?= $baseUrl ?>/espace#messages"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="space-nav-label">Messages</span></a>
             <a href="<?= $baseUrl ?>/mes-avis"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span><span class="space-nav-label">Mes avis</span></a>
             <a href="<?= $baseUrl ?>/espace#reclamations"><span class="space-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="M12 8v4m0 4h.01"/></svg></span><span class="space-nav-label">Réclamations</span></a>

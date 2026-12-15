@@ -11,6 +11,7 @@ require_once __DIR__ . '/Core/Validator.php';
 require_once __DIR__ . '/Core/Controller.php';
 require_once __DIR__ . '/Core/Router.php';
 require_once __DIR__ . '/Services/ContactPrivacy.php';
+require_once __DIR__ . '/Services/PremiumPricing.php';
 require_once __DIR__ . '/Models/User.php';
 require_once __DIR__ . '/Models/FicheClient.php';
 require_once __DIR__ . '/Models/Evaluation.php';

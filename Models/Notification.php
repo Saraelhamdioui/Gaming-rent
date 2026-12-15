@@ -38,6 +38,9 @@ final class Notification
     // $type : 'ajout' ou 'modification'. Une modification non lue n'est pas répétée.
     public function announce(int $announcementId, string $type): void
     {
+        if (!in_array($type, ['ajout', 'modification'], true)) {
+            throw new InvalidArgumentException('Type de notification d’annonce invalide.');
+        }
         $repeat = $type === 'modification' ? ' AND n.lue = FALSE' : '';
         $this->db->prepare(
             "INSERT INTO notification (utilisateur_id, annonce_id, type)
@@ -51,6 +54,23 @@ final class Notification
                AND NOT EXISTS (SELECT 1 FROM notification n
                                WHERE n.utilisateur_id = u.id AND n.annonce_id = a.id AND n.type = ?$repeat)"
         )->execute([$type, $announcementId, $type]);
+
+        if ($type === 'ajout') {
+            $partner = $this->db->prepare(
+                'SELECT o.partenaire_id FROM annonce a JOIN objet o ON o.id = a.objet_id WHERE a.id = ?'
+            );
+            $partner->execute([$announcementId]);
+            $partnerId = $partner->fetchColumn();
+            if ($partnerId !== false) {
+                $this->insertEvent(
+                    (int) $partnerId,
+                    $announcementId,
+                    null,
+                    'annonce_publiee',
+                    'annonce:' . $announcementId . ':publiee'
+                );
+            }
+        }
     }
 
     // Une notification ne doit jamais empêcher la publication d'une annonce.
@@ -63,15 +83,280 @@ final class Notification
         }
     }
 
-    public function history(int $userId): array
+    public static function safeReservationEvent(PDO $db, int $reservationId, string $type): void
+    {
+        try {
+            (new self($db))->reservationEvent($reservationId, $type);
+        } catch (PDOException $error) {
+            error_log('Gaming Rent : notification de réservation impossible. ' . $error->getMessage());
+        }
+    }
+
+    public static function safeReservationFinished(PDO $db, int $reservationId): void
+    {
+        try {
+            (new self($db))->reservationFinished($reservationId);
+        } catch (PDOException $error) {
+            error_log('Gaming Rent : notification de fin de location impossible. ' . $error->getMessage());
+        }
+    }
+
+    public static function safeEvaluationSubmitted(PDO $db, int $reservationId, int $authorId): void
+    {
+        try {
+            (new self($db))->evaluationSubmitted($reservationId, $authorId);
+        } catch (PDOException $error) {
+            error_log('Gaming Rent : notification d’évaluation impossible. ' . $error->getMessage());
+        }
+    }
+
+    public static function safeSyncEvaluationReminders(PDO $db): void
+    {
+        try {
+            (new self($db))->syncEvaluationReminders();
+        } catch (PDOException $error) {
+            error_log('Gaming Rent : synchronisation des rappels d’évaluation impossible. ' . $error->getMessage());
+        }
+    }
+
+    private function syncEvaluationReminders(): void
+    {
+        $this->db->exec(
+            "UPDATE notification n
+             SET n.lue = TRUE
+             WHERE n.type = 'evaluation_a_faire'
+               AND n.lue = FALSE
+               AND EXISTS (
+                    SELECT 1 FROM evaluation e
+                    WHERE e.reservation_id = n.reservation_id
+                      AND e.auteur_id = n.utilisateur_id
+               )"
+        );
+        $this->db->exec(
+            "INSERT IGNORE INTO notification (utilisateur_id, annonce_id, reservation_id, type, event_key)
+             SELECT r.client_id, r.annonce_id, r.id, 'evaluation_a_faire',
+                    CONCAT('reservation:', r.id, ':evaluation:', r.client_id)
+             FROM reservation r
+             WHERE (r.statut = 'terminee'
+                    OR (r.statut = 'en_cours'
+                        AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) <= NOW()))
+               AND NOT EXISTS (
+                    SELECT 1 FROM evaluation e
+                    WHERE e.reservation_id = r.id AND e.auteur_id = r.client_id
+               )
+             UNION ALL
+             SELECT o.partenaire_id, r.annonce_id, r.id, 'evaluation_a_faire',
+                    CONCAT('reservation:', r.id, ':evaluation:', o.partenaire_id)
+             FROM reservation r
+             JOIN annonce a ON a.id = r.annonce_id
+             JOIN objet o ON o.id = a.objet_id
+             WHERE (r.statut = 'terminee'
+                    OR (r.statut = 'en_cours'
+                        AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) <= NOW()))
+               AND NOT EXISTS (
+                    SELECT 1 FROM evaluation e
+                    WHERE e.reservation_id = r.id AND e.auteur_id = o.partenaire_id
+               )"
+        );
+    }
+
+    private function reservationEvent(int $reservationId, string $type): void
+    {
+        $reservation = $this->reservationParticipants($reservationId);
+        if ($reservation === null) {
+            return;
+        }
+
+        $clientId = (int) $reservation['client_id'];
+        $partnerId = (int) $reservation['partenaire_id'];
+        $recipientIds = match ($type) {
+            'reservation_demandee' => [$partnerId],
+            'reservation_confirmee', 'reservation_refusee', 'reservation_annulee_partenaire' => [$clientId],
+            'reservation_annulee_client' => [$partnerId],
+            'reservation_terminee' => [$clientId, $partnerId],
+            default => throw new InvalidArgumentException('Type de notification de réservation invalide.'),
+        };
+
+        foreach (array_unique($recipientIds) as $recipientId) {
+            $this->insertEvent(
+                $recipientId,
+                (int) $reservation['annonce_id'],
+                $reservationId,
+                $type,
+                'reservation:' . $reservationId . ':' . $type
+            );
+        }
+    }
+
+    private function reservationFinished(int $reservationId): void
+    {
+        $reservation = $this->reservationParticipants($reservationId);
+        if ($reservation === null) {
+            return;
+        }
+
+        $this->reservationEvent($reservationId, 'reservation_terminee');
+        foreach ([
+            (int) $reservation['client_id'],
+            (int) $reservation['partenaire_id'],
+        ] as $participantId) {
+            $hasReviewed = $participantId === (int) $reservation['client_id']
+                ? (bool) $reservation['client_a_evalue']
+                : (bool) $reservation['partenaire_a_evalue'];
+            if (!$hasReviewed) {
+                $this->insertEvent(
+                    $participantId,
+                    (int) $reservation['annonce_id'],
+                    $reservationId,
+                    'evaluation_a_faire',
+                    'reservation:' . $reservationId . ':evaluation:' . $participantId
+                );
+            }
+        }
+    }
+
+    private function evaluationSubmitted(int $reservationId, int $authorId): void
+    {
+        $reservation = $this->reservationParticipants($reservationId);
+        if ($reservation === null) {
+            return;
+        }
+
+        $clientId = (int) $reservation['client_id'];
+        $partnerId = (int) $reservation['partenaire_id'];
+        if ($authorId === $clientId) {
+            $recipientId = $partnerId;
+        } elseif ($authorId === $partnerId) {
+            $recipientId = $clientId;
+        } else {
+            return;
+        }
+
+        $this->insertEvent(
+            $recipientId,
+            (int) $reservation['annonce_id'],
+            $reservationId,
+            'evaluation_recue',
+            'reservation:' . $reservationId . ':evaluation_recue:' . $authorId
+        );
+        $this->db->prepare(
+            "UPDATE notification SET lue = TRUE
+             WHERE utilisateur_id = ? AND reservation_id = ? AND type = 'evaluation_a_faire'"
+        )->execute([$authorId, $reservationId]);
+
+        $clientReviewed = $authorId === $clientId || (bool) $reservation['client_a_evalue'];
+        $partnerReviewed = $authorId === $partnerId || (bool) $reservation['partenaire_a_evalue'];
+        if ($clientReviewed && $partnerReviewed) {
+            $this->db->prepare(
+                "UPDATE notification SET lue = TRUE
+                 WHERE reservation_id = ? AND type = 'evaluation_a_faire'"
+            )->execute([$reservationId]);
+        }
+    }
+
+    private function reservationParticipants(int $reservationId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT n.id, n.type, n.lue, n.date_envoi, n.annonce_id, o.nom AS objet
-             FROM notification n JOIN annonce a ON a.id = n.annonce_id JOIN objet o ON o.id = a.objet_id
-             WHERE n.utilisateur_id = ? ORDER BY n.id DESC LIMIT 100'
+            'SELECT r.id, r.annonce_id, r.client_id, o.partenaire_id,
+                    EXISTS (SELECT 1 FROM evaluation e WHERE e.reservation_id = r.id AND e.auteur_id = r.client_id)
+                        AS client_a_evalue,
+                    EXISTS (SELECT 1 FROM evaluation e WHERE e.reservation_id = r.id AND e.auteur_id = o.partenaire_id)
+                        AS partenaire_a_evalue
+             FROM reservation r
+             JOIN annonce a ON a.id = r.annonce_id
+             JOIN objet o ON o.id = a.objet_id
+             WHERE r.id = ?'
+        );
+        $stmt->execute([$reservationId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    private function insertEvent(
+        int $recipientId,
+        ?int $announcementId,
+        ?int $reservationId,
+        string $type,
+        string $eventKey
+    ): void {
+        $this->db->prepare(
+            'INSERT IGNORE INTO notification (utilisateur_id, annonce_id, reservation_id, type, event_key)
+             VALUES (?, ?, ?, ?, ?)'
+        )->execute([$recipientId, $announcementId, $reservationId, $type, $eventKey]);
+    }
+
+    public function unreadCount(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM notification WHERE utilisateur_id = ? AND lue = FALSE'
+        );
+        $stmt->execute([$userId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function history(int $userId, int $limit = 100): array
+    {
+        $limit = max(1, min(100, $limit));
+        $stmt = $this->db->prepare(
+            "SELECT n.id, n.type, n.lue, n.date_envoi, n.annonce_id, n.reservation_id,
+                    CASE WHEN n.type = 'evaluation_a_faire' AND EXISTS (
+                        SELECT 1 FROM evaluation e
+                        WHERE e.reservation_id = n.reservation_id
+                          AND e.auteur_id = n.utilisateur_id
+                    ) THEN TRUE ELSE FALSE END AS evaluation_envoyee,
+                    COALESCE(oa.nom, orent.nom) AS objet
+             FROM notification n
+             LEFT JOIN annonce aa ON aa.id = n.annonce_id
+             LEFT JOIN objet oa ON oa.id = aa.objet_id
+             LEFT JOIN reservation r ON r.id = n.reservation_id
+             LEFT JOIN annonce ar ON ar.id = r.annonce_id
+             LEFT JOIN objet orent ON orent.id = ar.objet_id
+             WHERE n.utilisateur_id = ? ORDER BY n.id DESC LIMIT $limit"
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();
+    }
+
+    public function presentation(array $notification, string $baseUrl, string $role): array
+    {
+        $subject = !empty($notification['objet'])
+            ? '« ' . $notification['objet'] . ' »'
+            : 'cette annonce';
+        $reservationId = (int) ($notification['reservation_id'] ?? 0);
+        $evaluationDone = $notification['type'] === 'evaluation_a_faire'
+            && (bool) ($notification['evaluation_envoyee'] ?? false);
+        $text = $evaluationDone
+            ? 'Votre évaluation de ' . $subject . ' est déjà envoyée.'
+            : match ($notification['type']) {
+            'ajout' => 'Nouvelle annonce : ' . $subject,
+            'modification' => 'Annonce modifiée : ' . $subject,
+            'annonce_publiee' => 'Votre annonce ' . $subject . ' a été publiée.',
+            'reservation_demandee' => 'Nouvelle demande de réservation pour ' . $subject . '.',
+            'reservation_confirmee' => 'Votre réservation de ' . $subject . ' a été confirmée.',
+            'reservation_refusee' => 'Votre demande de réservation de ' . $subject . ' a été refusée.',
+            'reservation_annulee_client' => 'Le client a annulé la réservation de ' . $subject . '.',
+            'reservation_annulee_partenaire' => 'Le partenaire a annulé votre réservation de ' . $subject . '.',
+            'reservation_terminee' => 'La location de ' . $subject . ' est terminée.',
+            'evaluation_a_faire' => 'La location de ' . $subject . ' est terminée. Pensez à laisser votre évaluation.',
+            'evaluation_recue' => 'L’autre participant a envoyé son évaluation pour ' . $subject . '.',
+            default => 'Nouvelle notification pour ' . $subject . '.',
+        };
+
+        if ($notification['type'] === 'annonce_publiee') {
+            $href = $baseUrl . '/mes-annonces';
+        } elseif (in_array($notification['type'], ['ajout', 'modification'], true)) {
+            $href = $baseUrl . '/annonces?q=' . rawurlencode((string) ($notification['objet'] ?? ''));
+        } elseif ($evaluationDone) {
+            $href = $role === 'partenaire' ? $baseUrl . '/mes-avis' : $baseUrl . '/espace#avis';
+        } elseif ($notification['type'] === 'evaluation_a_faire' && $reservationId > 0) {
+            $href = $baseUrl . '/evaluer?reservation=' . $reservationId;
+        } elseif ($notification['type'] === 'evaluation_recue') {
+            $href = $role === 'partenaire' ? $baseUrl . '/mes-avis' : $baseUrl . '/espace#avis';
+        } else {
+            $href = $baseUrl . '/mes-reservations';
+        }
+
+        return ['text' => $text, 'href' => $href, 'evaluation_done' => $evaluationDone];
     }
 
     public function markRead(int $userId, ?int $id = null): void
@@ -88,13 +373,14 @@ final class Notification
     public function pendingEmails(): array
     {
         return $this->db->query(
-            'SELECT n.id, n.type, u.email, o.nom AS objet
+            "SELECT n.id, n.type, u.email, o.nom AS objet
              FROM notification n
              JOIN utilisateur u ON u.id = n.utilisateur_id AND u.actif = TRUE
-             JOIN annonce a ON a.id = n.annonce_id AND a.statut = \'active\'
+             JOIN annonce a ON a.id = n.annonce_id AND a.statut = 'active'
              JOIN objet o ON o.id = a.objet_id
-             WHERE n.email_envoye_le IS NULL AND n.lue = FALSE
-             ORDER BY n.id LIMIT 100'
+             WHERE n.type IN ('ajout', 'modification')
+               AND n.email_envoye_le IS NULL AND n.lue = FALSE
+             ORDER BY n.id LIMIT 100"
         )->fetchAll();
     }
 

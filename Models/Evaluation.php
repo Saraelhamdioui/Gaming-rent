@@ -61,12 +61,15 @@ final class Evaluation
                 [$note, $comment] = $this->validate($ratings[$target] ?? []);
                 $insert->execute([$reservationId, $userId, $target, $note, $comment]);
             }
-            $this->publishDue($reservationId);
+            Notification::safeEvaluationSubmitted($this->db, $reservationId, $userId);
             $this->db->commit();
         } catch (Throwable $error) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $error;
         }
+        $this->publishDue($reservationId);
     }
 
     // Publie si les deux parties ont évalué, ou une semaine après la fin de la location.

@@ -50,6 +50,13 @@ final class CatalogueController extends Controller
 
         $limit = 20;
         $offset = ($result['page'] - 1) * $limit;
-        Response::ok($this->annonces->search($result['filters'], $result['sort'], $limit, $offset));
+        $total = $this->annonces->count($result['filters']);
+        Response::ok([
+            'annonces' => $this->annonces->search($result['filters'], $result['sort'], $limit, $offset),
+            'carte' => $this->annonces->searchMap($result['filters']),
+            'total' => $total,
+            'page' => $result['page'],
+            'pages' => (int) ceil($total / $limit),
+        ]);
     }
 }

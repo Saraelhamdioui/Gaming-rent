@@ -25,6 +25,12 @@
 /* Résultats : liste à gauche, carte à droite */
 .results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .card-list { display: grid; gap: 14px; }
+.catalogue-results-hint { margin: -10px 0 16px; }
+.catalogue-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
+.catalogue-pagination span { color: var(--muted); font-size: 13px; }
+.catalogue-map-listing { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid #e8e1ef; }
+.catalogue-map-listing > strong { color: #281741; }
+.catalogue-map-listing small { color: #675a75; line-height: 1.4; }
 .annonce-card {
     display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; padding: 12px;
     border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(140deg, #29203d, #1c1728);
@@ -33,6 +39,10 @@
 .photo-empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
 .annonce-card h3 { margin: 0 0 4px; font-size: 17px; }
 .price { margin-top: 6px; color: #cdb4ff; font-weight: 800; }
+.price.is-discounted { display: grid; gap: 2px; }
+.price.is-discounted del { color: #b6a9c5; font-size: 12px; font-weight: 500; }
+.price.is-discounted strong { color: #b9f1d0; }
+.price.is-discounted span { color: #b9f1d0; font-size: 11px; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; background: #352945; color: #cdb4ff; font-size: 11px; font-weight: 800; }
 .badge.archived { background: #4a2330; color: #ffb4c2; }
 .card-actions { display: flex; gap: 8px; margin-top: 10px; }

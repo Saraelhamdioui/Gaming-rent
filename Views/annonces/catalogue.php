@@ -96,11 +96,16 @@ $user = Auth::user();
     <p id="message" class="message" hidden></p>
 
     <h2 id="results-count">Annonces disponibles</h2>
+    <p class="meta catalogue-results-hint">
+        La liste affiche les annonces par pages de 20. La carte montre toutes les annonces correspondant aux filtres,
+        avec leur prix et leurs dates de disponibilité.
+    </p>
 
     <div class="results">
         <div id="results" class="card-list"></div>
         <div id="map"></div>
     </div>
+    <nav id="results-pagination" class="catalogue-pagination" aria-label="Pages du catalogue" hidden></nav>
 
 </main>
 

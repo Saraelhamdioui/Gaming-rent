@@ -9,7 +9,7 @@ final class PremiumService
     {
         $stmt = $this->db->prepare(
             "SELECT a.id AS annonce_id, a.prix_jour, a.ville, a.statut,
-                    a.premium_debut, a.premium_fin, o.nom
+                    a.premium_debut, a.premium_fin, a.premium_duree, o.nom
              FROM annonce a
              JOIN objet o ON o.id = a.objet_id
              WHERE o.partenaire_id = ? AND a.statut = 'active'
@@ -52,11 +52,12 @@ final class PremiumService
             $end = $baseEnd->modify('+' . ($days - ($isPremium ? 0 : 1)) . ' days');
 
             $update = $this->db->prepare(
-                'UPDATE annonce SET premium_debut = ?, premium_fin = ? WHERE id = ?'
+                'UPDATE annonce SET premium_debut = ?, premium_fin = ?, premium_duree = ? WHERE id = ?'
             );
             $update->execute([
                 $start->format('Y-m-d'),
                 $end->format('Y-m-d'),
+                $days,
                 $annonceId,
             ]);
             $this->db->commit();
@@ -64,6 +65,8 @@ final class PremiumService
             return [
                 'premium_debut' => $start->format('Y-m-d'),
                 'premium_fin' => $end->format('Y-m-d'),
+                'premium_duree' => $days,
+                'remise_pourcentage' => [7 => 10, 15 => 15, 30 => 20][$days],
             ];
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) {

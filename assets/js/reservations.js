@@ -51,6 +51,10 @@ if (reservationForm) {
     const endDate = reservationForm.elements.namedItem('date_fin');
     const endTime = reservationForm.elements.namedItem('heure_fin');
     const dailyPrice = Number(reservationForm.dataset.dailyPrice);
+    const discountPercentage = Number(reservationForm.dataset.discountPercentage) || 0;
+    const discountedDailyPrice = Math.round(
+        dailyPrice * 100 * (100 - discountPercentage) / 100
+    ) / 100;
     const deliveryFee = Number(reservationForm.dataset.deliveryFee);
     const availabilityStartTime = reservationForm.dataset.availabilityStartTime || '';
     const availabilityEndTime = reservationForm.dataset.availabilityEndTime || '';
@@ -65,9 +69,13 @@ if (reservationForm) {
         }
         const days = Math.round((end - start) / 86400000) + 1;
         const wantsDelivery = deliveryOptions.some((option) => option.checked && option.value === '1');
+        const rentalTotal = days * discountedDailyPrice;
         const fee = wantsDelivery ? deliveryFee : 0;
-        const total = days * dailyPrice + fee;
-        priceEstimate.textContent = `Location : ${(days * dailyPrice).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD · Livraison : ${fee.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD · Total : ${total.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD`;
+        const total = rentalTotal + fee;
+        const discountText = discountPercentage > 0
+            ? ` · Remise Premium : -${discountPercentage}%`
+            : '';
+        priceEstimate.textContent = `Location : ${rentalTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD${discountText} · Livraison : ${fee.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD · Total : ${total.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD`;
     };
 
     endDate.min = startDate.min;
@@ -323,7 +331,10 @@ function clientReservationDialog(reservation) {
         `Partenaire : ${reservation.partenaire || 'Partenaire'}`,
         `Lieu : ${reservation.ville}`,
         `Période : ${formatReservationPeriod(reservation)}`,
-        `Prix par jour : ${reservation.prix_jour} MAD`,
+        `Prix facturé par jour : ${reservation.prix_jour} MAD`,
+        Number(reservation.remise_pourcentage) > 0
+            ? `Remise Premium appliquée : -${reservation.remise_pourcentage}%`
+            : '',
         reservation.livraison
             ? `Frais de livraison : ${Number(reservation.frais_livraison).toFixed(2)} MAD`
             : '',
@@ -406,7 +417,7 @@ function renderPartnerReservations(reservations) {
     table.className = 'space-rentals-table partner-rentals-table';
     const head = document.createElement('thead');
     const headRow = document.createElement('tr');
-    ['Client', 'Objet', 'Début', 'Fin', 'Total', 'Statut', 'Remise', 'Premium', ''].forEach((label) => {
+    ['Client', 'Objet', 'Début', 'Fin', 'Total', 'Statut', 'Remise', ''].forEach((label) => {
         const cell = document.createElement('th');
         cell.textContent = label;
         headRow.append(cell);
@@ -429,7 +440,6 @@ function renderPartnerReservations(reservations) {
             `${reservation.prix_total} MAD`,
             statusLabel(reservation.statut),
             deliverySummary(reservation),
-            premiumSummary(reservation),
         ].forEach((value, index) => {
             const cell = document.createElement('td');
             cell.textContent = value;
@@ -540,6 +550,9 @@ function partnerReservationDialog(reservation) {
     [
         `Lieu : ${reservation.ville}`,
         `Prix : ${reservation.prix_jour} MAD / jour`,
+        Number(reservation.remise_pourcentage) > 0
+            ? `Remise Premium appliquée : -${reservation.remise_pourcentage}%`
+            : '',
         reservation.livraison
             ? `Frais de livraison : ${Number(reservation.frais_livraison).toFixed(2)} MAD`
             : '',
@@ -605,7 +618,6 @@ function partnerReservationDialog(reservation) {
     if (['confirmee', 'en_cours'].includes(reservation.statut)) {
         appendDeliveryActions(dialog, reservation);
     }
-    appendPremiumInfo(dialog, reservation);
     dialog.append(actions);
     return dialog;
 }
@@ -626,7 +638,6 @@ function appendDeliveryActions(dialog, reservation) {
         }
     } else if (deliveryStatus === 'a_preparer') {
         addDeliveryButton(actions, reservation.id, 'prete', 'Marquer prêt pour retrait');
-        addDeliveryButton(actions, reservation.id, 'effectuee', 'Confirmer le retrait');
     } else if (deliveryStatus === 'prete') {
         addDeliveryButton(actions, reservation.id, 'effectuee', 'Confirmer le retrait');
     }
@@ -636,58 +647,6 @@ function appendDeliveryActions(dialog, reservation) {
         heading.textContent = 'Suivi de la remise';
         dialog.append(heading, actions);
     }
-}
-
-function appendPremiumInfo(dialog, reservation) {
-    const section = document.createElement('div');
-    section.className = 'space-detail-client';
-    const heading = document.createElement('h3');
-    heading.textContent = 'Mise en avant Premium';
-    const isPremium = Number(reservation.est_premium) === 1;
-    const summary = document.createElement('p');
-    summary.textContent = premiumSummary(reservation);
-    section.append(heading, summary);
-
-    if (reservation.annonce_statut === 'active') {
-        const form = document.createElement('form');
-        form.className = 'reservation-premium-form';
-        const label = document.createElement('label');
-        label.textContent = 'Durée de mise en avant';
-        const duration = document.createElement('select');
-        duration.name = 'duree';
-        duration.required = true;
-        [
-            ['7', '7 jours'],
-            ['15', '15 jours'],
-            ['30', '1 mois (30 jours)'],
-        ].forEach(([value, text]) => {
-            const option = document.createElement('option');
-            option.value = value;
-            option.textContent = text;
-            duration.append(option);
-        });
-        label.append(duration);
-        const button = document.createElement('button');
-        button.className = 'button primary';
-        button.type = 'submit';
-        button.textContent = isPremium ? 'Prolonger Premium' : 'Activer Premium';
-        form.append(label, button);
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            button.disabled = true;
-            try {
-                await sendRequest(`/api/premium/${reservation.annonce_id}`, 'POST', {
-                    duree: Number(duration.value),
-                });
-                await loadReservations();
-            } catch (error) {
-                showMessage(error.message);
-                button.disabled = false;
-            }
-        });
-        section.append(form);
-    }
-    dialog.append(section);
 }
 
 function statusLabel(status) {
@@ -718,25 +677,6 @@ function canCancelReservation(reservation) {
     return ['en_attente', 'confirmee'].includes(reservation.statut)
         && reservation.etat_remise !== 'effectuee'
         && !(reservation.livraison && reservation.etat_remise === 'en_cours');
-}
-
-function premiumSummary(reservation) {
-    const today = todayIso();
-    if (reservation.annonce_statut === 'active'
-        && reservation.premium_debut > today
-        && reservation.premium_fin >= reservation.premium_debut) {
-        return `Programmé · du ${formatDate(reservation.premium_debut)} au ${formatDate(reservation.premium_fin)}`;
-    }
-    if (Number(reservation.est_premium) === 1) {
-        return `Premium · jusqu’au ${formatDate(reservation.premium_fin)}`;
-    }
-    if (reservation.premium_fin && reservation.premium_fin >= today) {
-        return `Inactif · jusqu’au ${formatDate(reservation.premium_fin)}`;
-    }
-    if (reservation.premium_fin) {
-        return `Expiré · ${formatDate(reservation.premium_fin)}`;
-    }
-    return 'Normale';
 }
 
 function normalizeText(value) {

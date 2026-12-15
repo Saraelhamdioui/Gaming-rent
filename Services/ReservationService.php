@@ -36,7 +36,17 @@ final class ReservationService
             $days = (new DateTimeImmutable($data['date_debut']))
                 ->diff(new DateTimeImmutable($data['date_fin']))->days + 1;
             $data['client_id'] = $clientId;
-            $dailyPriceCents = (int) round((float) $annonce['prix_jour'] * 100);
+            $discountPercentage = PremiumPricing::discountPercentage(
+                $annonce['premium_duree'] !== null ? (int) $annonce['premium_duree'] : null,
+                $annonce['premium_debut'],
+                $annonce['premium_fin']
+            );
+            $dailyPriceCents = PremiumPricing::discountedPriceCents(
+                (float) $annonce['prix_jour'],
+                $discountPercentage
+            );
+            $data['prix_jour_applique'] = $dailyPriceCents / 100;
+            $data['remise_pourcentage'] = $discountPercentage;
             $deliveryFeeCents = !empty($data['livraison'])
                 ? (int) round((float) $annonce['frais_livraison'] * 100)
                 : 0;
@@ -58,6 +68,7 @@ final class ReservationService
     {
         $stmt = $this->db->prepare(
             "SELECT a.id, a.prix_jour, a.frais_livraison,
+                    a.premium_duree, a.premium_debut, a.premium_fin,
                     a.date_disponibilite, a.heure_disponibilite,
                     a.date_fin_disponibilite, a.heure_fin_disponibilite
              FROM annonce a

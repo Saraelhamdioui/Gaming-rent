@@ -23,27 +23,40 @@ if ($context === null) {
 }
 $isClient = $user['role'] === 'client';
 $labels = [
-    'objet' => ($isClient ? 'L’objet « ' : 'L’objet reçu « ') . $context['objet'] . ' »',
+    'objet' => ($isClient ? 'Le matériel reçu « ' : 'Le matériel retourné « ') . $context['objet'] . ' »',
     'partenaire' => 'Le partenaire ' . $context['partenaire'],
     'client' => 'Le client ' . $context['client'],
 ];
 $ratingLabels = [
-    'objet' => 'État de l’objet reçu « ' . $context['objet'] . ' »',
-    'partenaire' => 'Sympathie du partenaire',
-    'client' => 'Sympathie du client',
+    'objet' => $isClient
+        ? 'Notez l’état du matériel reçu : « ' . $context['objet'] . ' »'
+        : 'Notez l’état du matériel retourné : « ' . $context['objet'] . ' »',
+    'partenaire' => 'Notez le service du partenaire',
+    'client' => 'Notez le comportement du client',
+];
+$ratingHelp = [
+    'objet' => 'État, fonctionnement et conformité du matériel à l’annonce.',
+    'partenaire' => 'Communication, ponctualité et respect des engagements du partenaire.',
+    'client' => 'Communication, ponctualité et respect des engagements du client.',
 ];
 $commentLabels = [
-    'objet' => ($isClient ? 'Commentaire sur « ' : 'Commentaire sur l’objet reçu « ') . $context['objet'] . ' »',
-    'partenaire' => 'Commentaire sur le partenaire',
-    'client' => 'Commentaire sur le client',
+    'objet' => $isClient
+        ? 'Votre commentaire sur l’état du matériel reçu'
+        : 'Votre commentaire sur l’état du matériel retourné',
+    'partenaire' => 'Votre commentaire sur le service du partenaire',
+    'client' => 'Votre commentaire sur le comportement du client',
 ];
 
-pageStart($isClient ? 'Évaluer votre expérience' : 'Évaluer le client', $user);
+pageStart($isClient ? 'Évaluer le matériel et le partenaire' : 'Évaluer le matériel et le client', $user);
 ?>
 <section class="space-section evaluation-section">
     <header class="evaluation-heading">
-        <h1><?= $isClient ? 'Évaluer votre expérience' : 'Évaluer le client' ?></h1>
+        <h1><?= $isClient ? 'Évaluer le matériel et le partenaire' : 'Évaluer le matériel et le client' ?></h1>
         <p>Location de <?= e($context['objet']) ?> · du <?= date('d/m/Y', strtotime($context['date_debut'])) ?> au <?= date('d/m/Y', strtotime($context['date_fin'])) ?></p>
+        <p class="evaluation-instructions">
+            Pour chaque sujet, choisissez une note de 1 à 5 étoiles : 1 = très mauvais, 5 = excellent.
+            Le commentaire facultatif porte uniquement sur le sujet indiqué.
+        </p>
     </header>
     <?php flash($error); ?>
     <?php if ($context['deja_evalue']): ?>
@@ -81,10 +94,11 @@ pageStart($isClient ? 'Évaluer votre expérience' : 'Évaluer le client', $user
                                     <label for="<?= e($starId) ?>" aria-hidden="true" title="<?= $n ?> sur 5">★</label>
                                 <?php endfor; ?>
                             </div>
+                            <small class="evaluation-help"><?= e($ratingHelp[$target]) ?></small>
                         </div>
                         <label class="evaluation-comment">
                             <span><?= e($commentLabels[$target]) ?> <span class="evaluation-optional">(facultatif)</span></span>
-                            <textarea name="avis[<?= e($target) ?>][commentaire]" maxlength="1000" rows="3" placeholder="Partagez votre expérience..."><?= e($comment) ?></textarea>
+                            <textarea name="avis[<?= e($target) ?>][commentaire]" maxlength="1000" rows="3" placeholder="Expliquez ce qui motive votre note..."><?= e($comment) ?></textarea>
                         </label>
                     </div>
                 <?php endforeach; ?>

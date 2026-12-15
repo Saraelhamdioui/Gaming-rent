@@ -83,6 +83,7 @@ final class ReservationController extends Controller
                 }
                 throw $error;
             }
+            Notification::safeReservationEvent($this->db, $newId, 'reservation_demandee');
             Response::ok(['id' => $newId], 'Demande de réservation envoyée.', 201);
         }
 
@@ -102,6 +103,9 @@ final class ReservationController extends Controller
             }
 
             if ($status === 'annulee') {
+                if (in_array($reservation['statut'], ['en_cours', 'terminee'], true)) {
+                    Response::error('La réservation ne peut plus être annulée après le démarrage de la location.', 409);
+                }
                 if ($reservation['etat_remise'] === 'effectuee'
                     || ((bool) $reservation['livraison'] && $reservation['etat_remise'] === 'en_cours')) {
                     Response::error('La réservation ne peut plus être annulée après le début de la remise.', 409);
@@ -159,6 +163,18 @@ final class ReservationController extends Controller
             }
 
             if ($reservations->updateStatus($id, $status, $allowedCurrent)) {
+                if ($status === 'confirmee' || $status === 'refusee') {
+                    Notification::safeReservationEvent($this->db, $id, 'reservation_' . $status);
+                } elseif ($status === 'annulee') {
+                    Notification::safeReservationEvent(
+                        $this->db,
+                        $id,
+                        $isClient ? 'reservation_annulee_client' : 'reservation_annulee_partenaire'
+                    );
+                } elseif ($status === 'terminee') {
+                    Notification::safeReservationFinished($this->db, $id);
+                }
+
                 if ($status === 'confirmee') {
                     $emailSent = false;
                     try {
@@ -210,12 +226,17 @@ final class ReservationController extends Controller
             $currentDeliveryStatus = $reservation['etat_remise'] ?? 'a_preparer';
             $isDelivery = (bool) $reservation['livraison'];
             $allowedNextStatuses = $isDelivery
-                ? ['a_preparer' => ['en_cours', 'effectuee'], 'en_cours' => ['effectuee']]
-                : ['a_preparer' => ['prete', 'effectuee'], 'prete' => ['effectuee']];
+                ? ['a_preparer' => ['en_cours'], 'en_cours' => ['effectuee']]
+                : ['a_preparer' => ['prete'], 'prete' => ['effectuee']];
             if (!in_array($deliveryStatus, $allowedNextStatuses[$currentDeliveryStatus] ?? [], true)) {
                 Response::error('Cette étape de remise n’est pas autorisée.', 409);
             }
-            if ($reservations->updateDeliveryStatus($id, $deliveryStatus, ['confirmee', 'en_cours'])) {
+            if ($reservations->updateDeliveryStatus(
+                $id,
+                $deliveryStatus,
+                $currentDeliveryStatus,
+                ['confirmee', 'en_cours']
+            )) {
                 Response::ok(null, 'État de remise mis à jour.');
             }
             Response::error('La réservation a changé entre-temps. Actualisez la page.', 409);
