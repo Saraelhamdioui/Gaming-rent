@@ -6,7 +6,8 @@ ALTER TABLE reservation
         'en_cours',
         'terminee',
         'refusee',
-        'annulee'
+        'annulee',
+        'expiree'
     ) NOT NULL DEFAULT 'en_attente';
 
 SET @has_delivery_state = (
@@ -35,7 +36,10 @@ BEGIN
         SELECT 1
         FROM reservation
         WHERE annonce_id = NEW.annonce_id
-          AND statut IN ('en_attente', 'confirmee', 'en_cours')
+          AND (
+              (statut = 'en_attente' AND date_creation > DATE_SUB(NOW(), INTERVAL 24 HOUR))
+              OR statut IN ('confirmee', 'en_cours')
+          )
           AND NEW.date_debut <= date_fin
           AND NEW.date_fin >= date_debut
     ) THEN

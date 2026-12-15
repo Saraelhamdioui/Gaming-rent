@@ -20,7 +20,9 @@ private const SELECT_DETAIL = 'SELECT
     a.latitude,
     a.longitude,
     a.date_disponibilite,
+    a.heure_disponibilite,
     a.date_fin_disponibilite,
+    a.heure_fin_disponibilite,
     a.statut,
     a.premium_debut,
     a.premium_fin,
@@ -87,12 +89,14 @@ JOIN categorie c ON c.id = o.categorie_id';
     {
         $stmt = $this->db->prepare(
             'INSERT INTO annonce (objet_id, prix_jour, frais_livraison, ville, latitude, longitude,
-                                  date_disponibilite, date_fin_disponibilite)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                                  date_disponibilite, heure_disponibilite,
+                                  date_fin_disponibilite, heure_fin_disponibilite)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $objetId, $data['prix_jour'], $data['frais_livraison'], $data['ville'], $data['latitude'], $data['longitude'],
-            $data['date_disponibilite'], $data['date_fin_disponibilite'],
+            $data['date_disponibilite'], $data['heure_disponibilite'],
+            $data['date_fin_disponibilite'], $data['heure_fin_disponibilite'],
         ]);
 
         return (int) $this->db->lastInsertId();
@@ -102,12 +106,14 @@ JOIN categorie c ON c.id = o.categorie_id';
     {
         $stmt = $this->db->prepare(
             'UPDATE annonce SET prix_jour = ?, frais_livraison = ?, ville = ?, latitude = ?, longitude = ?,
-                                date_disponibilite = ?, date_fin_disponibilite = ?
+                                date_disponibilite = ?, heure_disponibilite = ?,
+                                date_fin_disponibilite = ?, heure_fin_disponibilite = ?
              WHERE id = ?'
         );
         $stmt->execute([
             $data['prix_jour'], $data['frais_livraison'], $data['ville'], $data['latitude'], $data['longitude'],
-            $data['date_disponibilite'], $data['date_fin_disponibilite'], $id,
+            $data['date_disponibilite'], $data['heure_disponibilite'],
+            $data['date_fin_disponibilite'], $data['heure_fin_disponibilite'], $id,
         ]);
     }
 
@@ -131,7 +137,7 @@ JOIN categorie c ON c.id = o.categorie_id';
     private function conditions(array $f): array
     {
         // Une annonce dont la période est terminée n'est plus proposée.
-        $where = ['(v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= CURDATE())'];
+        $where = ['(v.date_fin_disponibilite IS NULL OR TIMESTAMP(v.date_fin_disponibilite, COALESCE(v.heure_fin_disponibilite, \'23:59:59\')) >= NOW())'];
         $params = [];
         // Les annonces d'un compte désactivé ne sont plus proposées.
         $where[] = 'v.annonce_id NOT IN (SELECT a2.id FROM annonce a2 JOIN objet o2 ON o2.id = a2.objet_id
@@ -166,11 +172,20 @@ JOIN categorie c ON c.id = o.categorie_id';
                         AND (v.date_fin_disponibilite IS NULL OR v.date_fin_disponibilite >= :fin_dispo)';
             $where[] = "NOT EXISTS (SELECT 1 FROM reservation r
                         WHERE r.annonce_id = v.annonce_id
-                          AND r.statut IN ('en_attente', 'confirmee', 'en_cours')
-                          AND r.date_debut <= :fin_resa AND r.date_fin >= :debut_resa)";
+                          AND (
+                            (r.statut = 'en_attente'
+                              AND r.date_creation > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                              AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) > NOW())
+                            OR (
+                              r.statut IN ('confirmee', 'en_cours')
+                              AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) > NOW()
+                            )
+                          )
+                          AND TIMESTAMP(r.date_debut, COALESCE(r.heure_debut, '00:00:00')) < :fin_resa
+                          AND TIMESTAMP(r.date_fin, COALESCE(r.heure_fin, '23:59:59')) > :debut_resa)";
             $params += [
                 ':debut_dispo' => $f['date_debut'], ':fin_dispo' => $fin,
-                ':fin_resa' => $fin, ':debut_resa' => $f['date_debut'],
+                ':fin_resa' => $fin . ' 23:59:59', ':debut_resa' => $f['date_debut'] . ' 00:00:00',
             ];
         }
 

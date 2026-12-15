@@ -14,6 +14,7 @@
 
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
 
     <script src="<?= $baseUrl ?>/assets/js/common.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/annonce-form.js" defer></script>
@@ -110,6 +111,11 @@
             >
         </label>
 
+        <label class="field">
+            Heure de début (facultative)
+            <input type="time" name="heure_disponibilite" step="1">
+        </label>
+
         <!-- Date de fin -->
         <label class="field">
             Jusqu'au (facultatif)
@@ -117,6 +123,11 @@
                 type="date"
                 name="date_fin_disponibilite"
             >
+        </label>
+
+        <label class="field">
+            Heure de fin (facultative)
+            <input type="time" name="heure_fin_disponibilite" step="1">
         </label>
 
         <div class="field wide announcement-type">

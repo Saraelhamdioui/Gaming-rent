@@ -64,9 +64,13 @@ const formatDate = iso => new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR'
 
 function availabilityText(annonce) {
     const from = formatDate(annonce.date_disponibilite);
+    const start = `${from}${annonce.heure_disponibilite ? ` à ${annonce.heure_disponibilite.slice(0, 8)}` : ''}`;
+    const end = annonce.date_fin_disponibilite
+        ? `${formatDate(annonce.date_fin_disponibilite)}${annonce.heure_fin_disponibilite ? ` à ${annonce.heure_fin_disponibilite.slice(0, 8)}` : ''}`
+        : '';
     return annonce.date_fin_disponibilite
-        ? `Disponible du ${from} au ${formatDate(annonce.date_fin_disponibilite)}`
-        : `Disponible à partir du ${from}`;
+        ? `Disponible du ${start} au ${end}`
+        : `Disponible à partir du ${start}`;
 }
 
 // Carte d'une annonce ; actions = éléments ajoutés en bas (boutons).

@@ -22,7 +22,9 @@ final class Favori
         $stmt = $this->db->prepare(
             "SELECT a.id AS annonce_id, o.nom, o.photo, c.nom AS categorie,
                     a.prix_jour, COALESCE(NULLIF(u.ville, ''), a.ville) AS ville,
-                    a.premium_debut, a.premium_fin
+                    a.premium_debut, a.premium_fin,
+                    a.date_disponibilite, a.heure_disponibilite,
+                    a.date_fin_disponibilite, a.heure_fin_disponibilite
              FROM favori f
              JOIN annonce a ON a.id = f.annonce_id
              JOIN objet o ON o.id = a.objet_id
@@ -30,7 +32,10 @@ final class Favori
              JOIN utilisateur u ON u.id = o.partenaire_id
              WHERE f.utilisateur_id = ?
                AND a.statut = 'active'
-               AND (a.date_fin_disponibilite IS NULL OR a.date_fin_disponibilite >= CURDATE())
+               AND (
+                   a.date_fin_disponibilite IS NULL
+                   OR TIMESTAMP(a.date_fin_disponibilite, COALESCE(a.heure_fin_disponibilite, '23:59:59')) >= NOW()
+               )
              ORDER BY f.date_ajout DESC"
         );
         $stmt->execute([$clientId]);
@@ -46,7 +51,10 @@ final class Favori
              FROM annonce a
              WHERE a.id = ?
                AND a.statut = 'active'
-               AND (a.date_fin_disponibilite IS NULL OR a.date_fin_disponibilite >= CURDATE())
+               AND (
+                   a.date_fin_disponibilite IS NULL
+                   OR TIMESTAMP(a.date_fin_disponibilite, COALESCE(a.heure_fin_disponibilite, '23:59:59')) >= NOW()
+               )
              ON DUPLICATE KEY UPDATE date_ajout = date_ajout"
         );
         $stmt->execute([$clientId, $annonceId]);

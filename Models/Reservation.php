@@ -5,19 +5,38 @@ final class Reservation
 {
     public function __construct(private PDO $db) {}
 
+    public function expirePending(): int
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE reservation
+             SET statut = 'expiree'
+             WHERE statut = 'en_attente'
+               AND (
+                   date_creation <= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                   OR TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) <= NOW()
+               )"
+        );
+        $stmt->execute();
+
+        return $stmt->rowCount();
+    }
+
     public function create(array $data): int
     {
         $sql = 'INSERT INTO reservation
-                (annonce_id, client_id, date_debut, date_fin, livraison,
+                (annonce_id, client_id, date_debut, heure_debut, date_fin, heure_fin, livraison,
                  frais_livraison, adresse_livraison, prix_total)
-                VALUES (:annonce, :client, :debut, :fin, :livraison, :delivery_fee, :adresse, :prix)';
+                VALUES (:annonce, :client, :debut, :heure_debut, :fin, :heure_fin,
+                        :livraison, :delivery_fee, :adresse, :prix)';
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             ':annonce' => $data['annonce_id'],
             ':client' => $data['client_id'],
             ':debut' => $data['date_debut'],
+            ':heure_debut' => $data['heure_debut'],
             ':fin' => $data['date_fin'],
+            ':heure_fin' => $data['heure_fin'],
             ':livraison' => $data['livraison'],
             ':delivery_fee' => $data['frais_livraison'],
             ':adresse' => $data['adresse_livraison'],
@@ -47,9 +66,11 @@ final class Reservation
     {
         $stmt = $this->db->prepare(
             "SELECT a.id AS annonce_id, a.statut AS annonce_statut,
-                    a.date_disponibilite, a.date_fin_disponibilite,
+                    a.date_disponibilite, a.heure_disponibilite,
+                    a.date_fin_disponibilite, a.heure_fin_disponibilite,
                     o.nom AS objet,
-                    r.date_debut, r.date_fin, r.statut AS reservation_statut
+                    r.date_debut, r.heure_debut, r.date_fin, r.heure_fin,
+                    r.statut AS reservation_statut
              FROM annonce a
              JOIN objet o ON o.id = a.objet_id
              LEFT JOIN reservation r
@@ -69,14 +90,18 @@ final class Reservation
                     'objet' => $row['objet'],
                     'annonce_statut' => $row['annonce_statut'],
                     'date_disponibilite' => $row['date_disponibilite'],
+                    'heure_disponibilite' => $row['heure_disponibilite'],
                     'date_fin_disponibilite' => $row['date_fin_disponibilite'],
+                    'heure_fin_disponibilite' => $row['heure_fin_disponibilite'],
                     'reservations' => [],
                 ];
             }
             if ($row['date_debut'] !== null) {
                 $annonces[$id]['reservations'][] = [
                     'date_debut' => $row['date_debut'],
+                    'heure_debut' => $row['heure_debut'],
                     'date_fin' => $row['date_fin'],
+                    'heure_fin' => $row['heure_fin'],
                     'statut' => $row['reservation_statut'],
                 ];
             }
@@ -95,7 +120,8 @@ final class Reservation
     public function confirmationEmailDetails(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT r.id AS reservation_id, r.date_debut, r.date_fin,
+            "SELECT r.id AS reservation_id, r.date_debut, r.heure_debut,
+                    r.date_fin, r.heure_fin,
                     r.livraison, r.frais_livraison, r.adresse_livraison,
                     c.prenom AS client_prenom, c.nom AS client_nom,
                     c.email AS client_email, c.telephone AS client_telephone,
@@ -115,9 +141,14 @@ final class Reservation
     public function updateStatus(int $id, string $status, array $currentStatuses): bool
     {
         $placeholders = implode(', ', array_fill(0, count($currentStatuses), '?'));
+        $pendingDeadlineGuard = in_array($status, ['confirmee', 'refusee'], true)
+            && in_array('en_attente', $currentStatuses, true)
+            ? " AND date_creation > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                AND TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) > NOW()"
+            : '';
         $stmt = $this->db->prepare(
             "UPDATE reservation SET statut = ?
-             WHERE id = ? AND statut IN ($placeholders)"
+             WHERE id = ? AND statut IN ($placeholders)$pendingDeadlineGuard"
         );
         $stmt->execute(array_merge([$status, $id], $currentStatuses));
         return $stmt->rowCount() === 1;
@@ -146,10 +177,17 @@ final class Reservation
             : '';
 
         return 'SELECT r.*, a.id AS annonce_id, a.prix_jour, a.ville,
-                       a.date_disponibilite, a.date_fin_disponibilite,
+                       a.date_disponibilite, a.heure_disponibilite,
+                       a.date_fin_disponibilite, a.heure_fin_disponibilite,
                        a.statut AS annonce_statut,
                        a.premium_debut, a.premium_fin,
-                       (a.statut = \'active\' AND a.premium_fin >= CURDATE()) AS est_premium,
+                       (a.statut = \'active\'
+                           AND (a.premium_debut IS NULL OR a.premium_debut <= CURDATE())
+                           AND a.premium_fin >= CURDATE()) AS est_premium,
+                       EXISTS (SELECT 1 FROM evaluation ec
+                               WHERE ec.reservation_id = r.id AND ec.auteur_id = r.client_id) AS client_a_evalue,
+                       EXISTS (SELECT 1 FROM evaluation ep
+                               WHERE ep.reservation_id = r.id AND ep.auteur_id = o.partenaire_id) AS partenaire_a_evalue,
                        o.nom AS objet,
                        o.photo, p.id AS partenaire_id, p.surnom AS partenaire'
                        . $clientColumns . '

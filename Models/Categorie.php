@@ -14,6 +14,7 @@ final class Categorie
             "SELECT id, nom
              FROM categorie
              WHERE actif = TRUE
+               AND nom IN ('Jeux de société', 'Jeux vidéo', 'Matériel gaming')
              ORDER BY nom"
         )->fetchAll();
     }

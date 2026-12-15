@@ -53,3 +53,28 @@
 }
 .messages-context { white-space: pre-line; }
 .messages-context a { text-decoration: underline; }
+
+.messages-account-body { display: flex; height: 100vh; height: 100dvh; flex-direction: column; overflow: hidden; }
+.messages-account-body .messages-page { min-height: 0; flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.messages-account-body .messages-layout { height: 100%; min-height: 0; }
+.messages-account-body .messages-inbox { min-height: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.messages-account-body .conversation-list { min-height: 0; overflow-y: auto; align-content: start; }
+.messages-account-body .messages-thread { height: 100%; min-height: 0; overflow: hidden; }
+.messages-account-body .messages-items { min-height: 0; }
+.messages-account-body .messages-inbox h2, .messages-account-body .messages-thread-header h2 { font-size: 18px; }
+.messages-account-body .conversation-item strong { font-size: 14px; }
+.messages-account-body .conversation-item span, .messages-account-body .conversation-item time { font-size: 12px; }
+.messages-account-body .message-bubble { font-size: 15px; }
+.messages-account-body .messages-context, .messages-account-body .message-form label { font-size: 13px; }
+.space-account-body .space-messages-section .messages-inbox h2,
+.space-account-body .space-messages-section .messages-thread-header h2 { font-size: 18px; }
+.space-account-body .space-messages-section .conversation-item strong { font-size: 14px; }
+.space-account-body .space-messages-section .conversation-item span,
+.space-account-body .space-messages-section .conversation-item time { font-size: 12px; }
+.space-account-body .space-messages-section .message-bubble { font-size: 15px; }
+
+@media (max-width: 760px) {
+    .messages-account-body .messages-layout { grid-template-rows: minmax(100px, 0.4fr) minmax(0, 1fr); }
+    .messages-account-body .messages-inbox { max-height: none; }
+    .messages-account-body .messages-thread { min-height: 0; }
+}

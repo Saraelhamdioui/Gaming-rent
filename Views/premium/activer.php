@@ -19,6 +19,7 @@ $today = date('Y-m-d');
     <title>Annonces Premium | Gaming Rent</title>
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/reservation.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
     <script src="<?= $baseUrl ?>/assets/js/premium.js" defer></script>
 </head>
 <body>

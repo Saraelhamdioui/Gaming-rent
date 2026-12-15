@@ -166,6 +166,7 @@ async function loadAnnonces() {
             className: 'space-empty',
             textContent: "Vous n'avez pas encore d'annonce.",
         }));
+        window.setupSpacePagination?.(listBox, 'tbody tr', { label: 'annonces' });
         return;
     }
 
@@ -181,6 +182,7 @@ async function loadAnnonces() {
     const body = el('tbody', {}, ...annonces.map(annonceRow));
     table.append(head, body);
     listBox.replaceChildren(el('div', { className: 'space-table-wrap' }, table));
+    window.setupSpacePagination?.(listBox, 'tbody tr', { label: 'annonces' });
 }
 
 loadAnnonces().catch(error => showMessage(messageBox, error.message));

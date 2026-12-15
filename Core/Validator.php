@@ -48,6 +48,11 @@ final class Validator
         return $d && $d->format('Y-m-d') === $date;
     }
 
+    public static function time(string $time): bool
+    {
+        return preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $time) === 1;
+    }
+
     // Vérifier qu'une valeur appartient aux choix autorisés.
     public static function enum(string $value, array $allowed): bool
     {

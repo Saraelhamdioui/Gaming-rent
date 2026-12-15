@@ -17,6 +17,7 @@ final class ReservationController extends Controller
         }
 
         $reservations = new Reservation($this->db);
+        $reservations->expirePending();
 
         if ($method === 'GET' && count($parts) === 2 && ($parts[1] ?? '') === 'calendar') {
             if ($user['role'] !== 'partenaire') {
@@ -41,6 +42,11 @@ final class ReservationController extends Controller
                     Response::error('Veuillez remplir tous les champs obligatoires.', 422);
                 }
             }
+            foreach (['heure_debut', 'heure_fin'] as $field) {
+                if (isset($data[$field]) && !is_string($data[$field])) {
+                    Response::error('Les heures de réservation sont invalides.', 422);
+                }
+            }
             $delivery = filter_var(
                 $data['livraison'] ?? false,
                 FILTER_VALIDATE_BOOLEAN,
@@ -61,7 +67,9 @@ final class ReservationController extends Controller
                 $newId = (new ReservationService($this->db))->create((int) $user['id'], [
                     'annonce_id' => (int) $data['annonce_id'],
                     'date_debut' => (string) $data['date_debut'],
+                    'heure_debut' => ($data['heure_debut'] ?? '') !== '' ? $data['heure_debut'] : null,
                     'date_fin' => (string) $data['date_fin'],
+                    'heure_fin' => ($data['heure_fin'] ?? '') !== '' ? $data['heure_fin'] : null,
                     'livraison' => $delivery ? 1 : 0,
                     'adresse_livraison' => $delivery ? $address : null,
                 ]);
@@ -89,6 +97,9 @@ final class ReservationController extends Controller
             if (!$isPartner && !$isClient) {
                 Response::error('Réservation introuvable.', 404);
             }
+            if ($reservation['statut'] === 'expiree') {
+                Response::error('Délai de réservation terminé; cette demande a expiré.', 409);
+            }
 
             if ($status === 'annulee') {
                 if ($reservation['etat_remise'] === 'effectuee'
@@ -101,13 +112,25 @@ final class ReservationController extends Controller
                 if (!$isPartner) {
                     Response::error('Seul le partenaire peut traiter une demande.', 403);
                 }
+                $now = new DateTimeImmutable();
+                $requestEnd = new DateTimeImmutable($reservation['date_fin'] . ' '
+                    . ($reservation['heure_fin'] ?? '23:59:59'));
+                $confirmationDeadline = (new DateTimeImmutable($reservation['date_creation']))
+                    ->modify('+24 hours');
+                if ($requestEnd <= $now || $confirmationDeadline <= $now) {
+                    $reservations->updateStatus($id, 'expiree', ['en_attente']);
+                    Response::error('Délai de réservation terminé; cette demande a expiré.', 409);
+                }
                 $allowedCurrent = ['en_attente'];
                 $successMessage = $status === 'confirmee' ? 'Réservation confirmée.' : 'Demande refusée.';
             } elseif ($status === 'en_cours') {
                 if (!$isPartner) {
                     Response::error('Seul le partenaire peut démarrer la location.', 403);
                 }
-                if ($reservation['date_debut'] > date('Y-m-d')) {
+                $reservationStart = new DateTimeImmutable(
+                    $reservation['date_debut'] . ' ' . ($reservation['heure_debut'] ?? '00:00:00')
+                );
+                if ($reservationStart > new DateTimeImmutable()) {
                     Response::error('La location ne peut commencer avant sa date de début.', 409);
                 }
                 if ($reservation['etat_remise'] !== 'effectuee') {
@@ -119,7 +142,10 @@ final class ReservationController extends Controller
                 if (!$isPartner) {
                     Response::error('Seul le partenaire peut terminer la location.', 403);
                 }
-                if ($reservation['date_fin'] > date('Y-m-d')) {
+                $reservationEnd = new DateTimeImmutable(
+                    $reservation['date_fin'] . ' ' . ($reservation['heure_fin'] ?? '23:59:59')
+                );
+                if ($reservationEnd > new DateTimeImmutable()) {
                     Response::error('La location ne peut être terminée avant sa date de fin.', 409);
                 }
                 $allowedCurrent = ['en_cours'];
@@ -157,6 +183,13 @@ final class ReservationController extends Controller
                     );
                 }
                 Response::ok(null, $successMessage);
+            }
+            if (in_array($status, ['confirmee', 'refusee'], true)) {
+                $reservations->expirePending();
+                $latestReservation = $reservations->find($id);
+                if (($latestReservation['statut'] ?? null) === 'expiree') {
+                    Response::error('Délai de réservation terminé; cette demande a expiré.', 409);
+                }
             }
             Response::error('La réservation a changé entre-temps. Actualisez la page.', 409);
         }
