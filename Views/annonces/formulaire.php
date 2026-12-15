@@ -148,9 +148,9 @@
         <label id="premium-duration-field" class="field wide" hidden>
             Durée de mise en avant Premium
             <select name="duree_premium">
-                <option value="7">7 jours</option>
-                <option value="15">15 jours</option>
-                <option value="30">30 jours</option>
+                <option value="7">7 jours — réduction client de 10 %</option>
+                <option value="15">15 jours — réduction client de 15 %</option>
+                <option value="30">30 jours — réduction client de 20 %</option>
             </select>
         </label>
 

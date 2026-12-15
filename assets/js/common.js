@@ -78,12 +78,23 @@ function annonceCard(annonce, actions = []) {
     const photo = annonce.photo
         ? el('img', { src: annonce.photo, alt: annonce.nom, loading: 'lazy' })
         : el('div', { className: 'photo-empty', textContent: 'Pas de photo' });
+    const discountPercentage = Number(annonce.remise_pourcentage) || 0;
+    const discountedPrice = Math.round(
+        Number(annonce.prix_jour) * 100 * (100 - discountPercentage) / 100
+    ) / 100;
+    const price = discountPercentage > 0
+        ? el('div', { className: 'price is-discounted' },
+            el('del', { textContent: formatPrice(annonce.prix_jour) }),
+            el('strong', { textContent: formatPrice(discountedPrice) }),
+            el('span', { textContent: `-${discountPercentage}% avec Premium` })
+        )
+        : el('div', { className: 'price', textContent: formatPrice(annonce.prix_jour) });
 
     const body = el('div', {},
         el('h3', { textContent: annonce.nom }),
         el('div', { className: 'meta', textContent: `${annonce.categorie} · ${annonce.ville}` }),
         el('div', { className: 'meta', textContent: availabilityText(annonce) }),
-        el('div', { className: 'price', textContent: formatPrice(annonce.prix_jour) }),
+        price,
         el('div', {
             className: 'meta',
             textContent: Number(annonce.frais_livraison) > 0

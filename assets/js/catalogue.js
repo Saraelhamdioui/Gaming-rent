@@ -3,6 +3,7 @@
 const filtersForm = document.getElementById('filters');
 const resultsBox = document.getElementById('results');
 const countBox = document.getElementById('results-count');
+const paginationBox = document.getElementById('results-pagination');
 const messageBox = document.getElementById('message');
 const appRole = document.querySelector('meta[name="app-role"]')?.content ?? '';
 let map;
@@ -35,7 +36,19 @@ function showOnMap(annonces) {
     const points = Object.values(places).map(group => {
         const popup = el('div', {},
             el('strong', { textContent: group[0].ville }),
-            ...group.map(a => el('div', { textContent: `${a.nom} — ${formatPrice(a.prix_jour)}` }))
+            ...group.map((a) => {
+                const discount = Number(a.remise_pourcentage) || 0;
+                const price = discount > 0
+                    ? Math.round(Number(a.prix_jour) * 100 * (100 - discount) / 100) / 100
+                    : Number(a.prix_jour);
+                return el('div', { className: 'catalogue-map-listing' },
+                    el('strong', { textContent: a.nom }),
+                    el('span', {
+                        textContent: `${formatPrice(price)}${discount > 0 ? ` (-${discount}% Premium)` : ''}`,
+                    }),
+                    el('small', { textContent: availabilityText(a) })
+                );
+            })
         );
         const marker = L.marker([group[0].latitude, group[0].longitude]).bindPopup(popup);
         markers.addLayer(marker);
@@ -55,7 +68,37 @@ function reviewsLink(annonce) {
     });
 }
 
-function showList(annonces) {
+function showPagination(page, pages) {
+    paginationBox.replaceChildren();
+    paginationBox.hidden = pages <= 1;
+    if (pages <= 1) {
+        return;
+    }
+
+    const previous = el('button', {
+        className: 'button outline small',
+        type: 'button',
+        textContent: 'Précédent',
+        disabled: page <= 1,
+    });
+    previous.addEventListener('click', () => search(page - 1));
+
+    const next = el('button', {
+        className: 'button outline small',
+        type: 'button',
+        textContent: 'Suivant',
+        disabled: page >= pages,
+    });
+    next.addEventListener('click', () => search(page + 1));
+
+    paginationBox.append(
+        previous,
+        el('span', { textContent: `Page ${page} sur ${pages}` }),
+        next
+    );
+}
+
+function showList(annonces, total, page, pages) {
     resultsBox.replaceChildren(...annonces.map(annonce => {
         if (appRole !== 'client') {
             return annonceCard(annonce, [reviewsLink(annonce)]);
@@ -72,19 +115,21 @@ function showList(annonces) {
         });
         return annonceCard(annonce, [reviewsLink(annonce), messageLink, reserveLink]);
     }));
-    countBox.textContent = `${annonces.length} annonce(s)`;
+    countBox.textContent = `${total} annonce(s) au total`;
+    showPagination(page, pages);
     if (annonces.length === 0) {
         resultsBox.append(el('p', { className: 'meta', textContent: 'Aucune annonce ne correspond à votre recherche.' }));
     }
 }
 
-async function search() {
+async function search(page = 1) {
     messageBox.hidden = true;
     const query = new URLSearchParams([...new FormData(filtersForm)].filter(([, value]) => value !== ''));
+    query.set('page', String(page));
     try {
-        const annonces = await api('GET', `/api/catalogue?${query}`);
-        showList(annonces);
-        showOnMap(annonces);
+        const result = await api('GET', `/api/catalogue?${query}`);
+        showList(result.annonces, result.total, result.page, result.pages);
+        showOnMap(result.carte);
     } catch (error) {
         showMessage(messageBox, error.message);
     }

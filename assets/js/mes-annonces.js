@@ -48,7 +48,9 @@ function annonceDetailsDialog(annonce) {
         el('span', { textContent: `Statut : ${status}` }),
         el('span', {
             textContent: premium
-                ? `Type : Premium jusqu’au ${annonce.premium_fin}`
+                ? (annonce.premium_duree
+                    ? `Type : Premium ${annonce.premium_duree} jours, réduction client de ${annonce.remise_pourcentage}% jusqu’au ${annonce.premium_fin}`
+                    : `Type : Premium jusqu’au ${annonce.premium_fin}`)
                 : 'Type : Normale',
         })
     );
@@ -92,9 +94,9 @@ function annonceDetailsDialog(annonce) {
     if (annonce.statut === 'active' && !premium) {
         const premiumForm = el('form', { className: 'premium-form-inline' });
         const durationSelect = el('select', { name: 'duree', required: true },
-            el('option', { value: '7', textContent: '7 jours' }),
-            el('option', { value: '15', textContent: '15 jours' }),
-            el('option', { value: '30', textContent: '30 jours' })
+            el('option', { value: '7', textContent: '7 jours — réduction client de 10 %' }),
+            el('option', { value: '15', textContent: '15 jours — réduction client de 15 %' }),
+            el('option', { value: '30', textContent: '30 jours — réduction client de 20 %' })
         );
         premiumForm.append(
             el('label', {}, 'Durée Premium', durationSelect),

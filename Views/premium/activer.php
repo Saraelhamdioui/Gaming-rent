@@ -41,7 +41,13 @@ $today = date('Y-m-d');
                         · <?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> DH / jour</p>
                     <?php if ($annonce['premium_fin'] !== null && $annonce['premium_fin'] >= $today): ?>
                         <p class="p3-status premium-status">
-                            Premium jusqu’au <?= htmlspecialchars($annonce['premium_fin'], ENT_QUOTES) ?>
+                            <?php if (isset([7 => 10, 15 => 15, 30 => 20][(int) $annonce['premium_duree']])): ?>
+                                Premium <?= (int) $annonce['premium_duree'] ?> jours, réduction client de
+                                <?= [7 => 10, 15 => 15, 30 => 20][(int) $annonce['premium_duree']] ?> %,
+                            <?php else: ?>
+                                Premium actif,
+                            <?php endif; ?>
+                            jusqu’au <?= htmlspecialchars($annonce['premium_fin'], ENT_QUOTES) ?>
                         </p>
                     <?php else: ?>
                         <p class="premium-status">Cette annonce n’est pas actuellement Premium.</p>
@@ -49,9 +55,9 @@ $today = date('Y-m-d');
                     <form class="premium-form" data-annonce="<?= (int) $annonce['annonce_id'] ?>">
                         <label for="premium-duration-<?= (int) $annonce['annonce_id'] ?>">Durée Premium</label>
                         <select id="premium-duration-<?= (int) $annonce['annonce_id'] ?>" name="duree" required>
-                            <option value="7">Une semaine (7 jours)</option>
-                            <option value="15">15 jours</option>
-                            <option value="30">Un mois (30 jours)</option>
+                            <option value="7">7 jours — réduction client de 10 %</option>
+                            <option value="15">15 jours — réduction client de 15 %</option>
+                            <option value="30">30 jours — réduction client de 20 %</option>
                         </select>
                         <button class="button primary" type="submit">Activer le Premium</button>
                     </form>

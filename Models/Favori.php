@@ -23,6 +23,9 @@ final class Favori
             "SELECT a.id AS annonce_id, o.nom, o.photo, c.nom AS categorie,
                     a.prix_jour, COALESCE(NULLIF(u.ville, ''), a.ville) AS ville,
                     a.premium_debut, a.premium_fin,
+                    CASE WHEN a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()
+                         THEN CASE a.premium_duree WHEN 7 THEN 10 WHEN 15 THEN 15 WHEN 30 THEN 20 ELSE 0 END
+                         ELSE 0 END AS remise_pourcentage,
                     a.date_disponibilite, a.heure_disponibilite,
                     a.date_fin_disponibilite, a.heure_fin_disponibilite
              FROM favori f

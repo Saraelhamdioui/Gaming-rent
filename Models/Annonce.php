@@ -26,7 +26,11 @@ private const SELECT_DETAIL = 'SELECT
     a.statut,
     a.premium_debut,
     a.premium_fin,
-    (a.statut = \'active\' AND a.premium_fin >= CURDATE()) AS est_premium,
+    a.premium_duree,
+    CASE WHEN a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()
+         THEN CASE a.premium_duree WHEN 7 THEN 10 WHEN 15 THEN 15 WHEN 30 THEN 20 ELSE 0 END
+         ELSE 0 END AS remise_pourcentage,
+    (a.statut = \'active\' AND a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()) AS est_premium,
     a.date_creation
 FROM annonce a
 JOIN objet o ON o.id = a.objet_id
@@ -64,6 +68,22 @@ JOIN categorie c ON c.id = o.categorie_id';
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    public function searchMap(array $filters): array
+    {
+        [$where, $params] = $this->conditions($filters);
+        $stmt = $this->db->prepare(
+            "SELECT v.annonce_id, v.nom, v.prix_jour, v.ville, v.latitude, v.longitude,
+                    v.date_disponibilite, v.heure_disponibilite,
+                    v.date_fin_disponibilite, v.heure_fin_disponibilite,
+                    v.remise_pourcentage
+             FROM vue_annonces_recherche v
+             WHERE $where"
+        );
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
     }
 
     public function findById(int $id): ?array

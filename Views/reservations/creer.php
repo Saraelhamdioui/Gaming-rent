@@ -7,7 +7,8 @@ if ($baseUrl === '/') {
 }
 $annonceId = filter_input(INPUT_GET, 'annonce_id', FILTER_VALIDATE_INT) ?: 0;
 $stmt = Database::connection()->prepare(
-    'SELECT a.id, a.prix_jour, a.frais_livraison,
+    'SELECT a.id, a.prix_jour, a.frais_livraison, a.premium_duree,
+            a.premium_debut, a.premium_fin,
             a.date_disponibilite, a.heure_disponibilite,
             a.date_fin_disponibilite, a.heure_fin_disponibilite,
             o.nom, o.photo, a.ville
@@ -37,6 +38,15 @@ if (!$annonce) {
 }
 $minDate = max(date('Y-m-d'), $annonce['date_disponibilite']);
 $maxDate = $annonce['date_fin_disponibilite'];
+$discountPercentage = PremiumPricing::discountPercentage(
+    $annonce['premium_duree'] !== null ? (int) $annonce['premium_duree'] : null,
+    $annonce['premium_debut'],
+    $annonce['premium_fin']
+);
+$discountedDailyPrice = PremiumPricing::discountedPriceCents(
+    (float) $annonce['prix_jour'],
+    $discountPercentage
+) / 100;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -59,7 +69,15 @@ $maxDate = $annonce['date_fin_disponibilite'];
         <p class="p3-kicker">NOUVELLE LOCATION</p>
         <h1>Réserver un objet</h1>
         <h2><?= htmlspecialchars($annonce['nom']) ?></h2>
-        <p><?= htmlspecialchars($annonce['ville']) ?> · <?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> DH / jour</p>
+        <p><?= htmlspecialchars($annonce['ville']) ?> ·
+            <?php if ($discountPercentage > 0): ?>
+                <del><?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> DH / jour</del>
+                <strong><?= number_format($discountedDailyPrice, 2, ',', ' ') ?> DH / jour</strong>
+                <span>(-<?= $discountPercentage ?>% Premium)</span>
+            <?php else: ?>
+                <?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> DH / jour
+            <?php endif; ?>
+        </p>
         <p>
             Disponible à partir du <?= htmlspecialchars($annonce['date_disponibilite'], ENT_QUOTES) ?>
             <?= $annonce['heure_disponibilite'] ? 'à ' . htmlspecialchars(substr($annonce['heure_disponibilite'], 0, 8), ENT_QUOTES) : '' ?>
@@ -76,6 +94,7 @@ $maxDate = $annonce['date_fin_disponibilite'];
         <form id="reservation-form"
               data-annonce="<?= (int) $annonce['id'] ?>"
               data-daily-price="<?= htmlspecialchars((string) $annonce['prix_jour'], ENT_QUOTES) ?>"
+              data-discount-percentage="<?= $discountPercentage ?>"
               data-delivery-fee="<?= htmlspecialchars((string) $annonce['frais_livraison'], ENT_QUOTES) ?>"
               data-availability-start-date="<?= htmlspecialchars($annonce['date_disponibilite'], ENT_QUOTES) ?>"
               data-availability-start-time="<?= htmlspecialchars((string) $annonce['heure_disponibilite'], ENT_QUOTES) ?>"

@@ -13,7 +13,10 @@ $listingSql = "SELECT a.id AS annonce_id, o.nom, o.photo, c.nom AS categorie,
                       a.prix_jour, COALESCE(NULLIF(u.ville, ''), a.ville) AS ville,
                       a.date_disponibilite, a.heure_disponibilite,
                       a.date_fin_disponibilite, a.heure_fin_disponibilite,
-                      a.premium_debut, a.premium_fin
+                      a.premium_debut, a.premium_fin,
+                      CASE WHEN a.premium_debut <= CURDATE() AND a.premium_fin >= CURDATE()
+                           THEN CASE a.premium_duree WHEN 7 THEN 10 WHEN 15 THEN 15 WHEN 30 THEN 20 ELSE 0 END
+                           ELSE 0 END AS remise_pourcentage
                FROM annonce a
                JOIN objet o ON o.id = a.objet_id
                JOIN categorie c ON c.id = o.categorie_id
@@ -90,23 +93,10 @@ if ($canUseFavorites) {
     $favoriteIds = $favorites->idsForClient((int) $user['id']);
     $favoriteAnnonces = $favorites->forClient((int) $user['id']);
 
-    $notificationCountQuery = $db->prepare(
-        'SELECT COUNT(*) FROM notification WHERE utilisateur_id = ? AND lue = FALSE'
-    );
-    $notificationCountQuery->execute([(int) $user['id']]);
-    $unreadNotificationCount = (int) $notificationCountQuery->fetchColumn();
-
-    $notificationQuery = $db->prepare(
-        'SELECT n.type, n.date_envoi, o.nom
-         FROM notification n
-         JOIN annonce a ON a.id = n.annonce_id
-         JOIN objet o ON o.id = a.objet_id
-         WHERE n.utilisateur_id = ?
-         ORDER BY n.date_envoi DESC
-         LIMIT 5'
-    );
-    $notificationQuery->execute([(int) $user['id']]);
-    $notifications = $notificationQuery->fetchAll();
+    $notificationModel = new Notification($db);
+    Notification::safeSyncEvaluationReminders($db);
+    $unreadNotificationCount = $notificationModel->unreadCount((int) $user['id']);
+    $notifications = $notificationModel->history((int) $user['id'], 5);
 }
 
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
@@ -176,7 +166,20 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
             <div class="home-product-details">
                 <p class="home-product-category"><?= $escape($annonce['categorie']) ?></p>
                 <h3><a href="<?= $escape($reservationUrl($annonce)) ?>"><?= $escape($annonce['nom']) ?></a></h3>
-                <p class="home-product-price"><?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> MAD <span>/ jour</span></p>
+                <?php if ((int) $annonce['remise_pourcentage'] > 0):
+                    $discountedDailyPrice = PremiumPricing::discountedPriceCents(
+                        (float) $annonce['prix_jour'],
+                        (int) $annonce['remise_pourcentage']
+                    ) / 100;
+                    ?>
+                    <p class="home-product-price is-discounted">
+                        <del><?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> MAD / jour</del>
+                        <strong><?= number_format($discountedDailyPrice, 2, ',', ' ') ?> MAD <span>/ jour</span></strong>
+                        <small>-<?= (int) $annonce['remise_pourcentage'] ?>% avec Premium</small>
+                    </p>
+                <?php else: ?>
+                    <p class="home-product-price"><?= number_format((float) $annonce['prix_jour'], 2, ',', ' ') ?> MAD <span>/ jour</span></p>
+                <?php endif; ?>
                 <p class="home-product-city"><span aria-hidden="true">⌖</span> <?= $escape($annonce['ville']) ?></p>
                 <p class="home-product-city">
                     Disponible dès <?= $escape(date('d/m/Y', strtotime($annonce['date_disponibilite']))) ?>
@@ -272,9 +275,9 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
                                 <ul>
                                     <?php foreach ($notifications as $notification): ?>
                                         <li>
-                                            <a href="<?= $catalogueUrl ?>?q=<?= rawurlencode($notification['nom']) ?>">
-                                                <strong><?= $notification['type'] === 'ajout' ? 'Nouvelle annonce' : 'Annonce mise à jour' ?></strong>
-                                                <span><?= $escape($notification['nom']) ?></span>
+                                            <?php $presentation = $notificationModel->presentation($notification, $baseUrl, $user['role']); ?>
+                                            <a href="<?= $escape($presentation['href']) ?>">
+                                                <strong><?= $escape($presentation['text']) ?></strong>
                                                 <time><?= $escape(date('d/m/Y H:i', strtotime($notification['date_envoi']))) ?></time>
                                             </a>
                                         </li>

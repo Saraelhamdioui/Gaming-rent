@@ -11,7 +11,8 @@ final class Espace
     {
         $stmt = $this->db->prepare(
             'SELECT r.id, r.date_debut, r.date_fin, r.prix_total, r.frais_livraison, r.statut,
-                    r.livraison, a.prix_jour, a.ville, o.nom AS objet,
+                    r.livraison, r.prix_jour_applique AS prix_jour, r.remise_pourcentage,
+                    a.ville, o.nom AS objet,
                     o.photo, p.surnom AS partenaire
              FROM reservation r
              JOIN annonce a ON a.id = r.annonce_id
@@ -58,18 +59,7 @@ final class Espace
 
     public function clientNotifications(int $clientId): array
     {
-        $stmt = $this->db->prepare(
-            'SELECT n.type, n.date_envoi, o.nom AS objet
-             FROM notification n
-             JOIN annonce a ON a.id = n.annonce_id
-             JOIN objet o ON o.id = a.objet_id
-             WHERE n.utilisateur_id = ?
-             ORDER BY n.date_envoi DESC
-             LIMIT 6'
-        );
-        $stmt->execute([$clientId]);
-
-        return $stmt->fetchAll();
+        return (new Notification($this->db))->history($clientId, 6);
     }
 
     public function clientReviews(int $clientId): array
