@@ -498,6 +498,24 @@ INSERT INTO reclamation (auteur_id, reservation_id, sujet, message, statut, repo
 INSERT INTO rappel_avis (reservation_id, utilisateur_id, envoye_le) VALUES
   (11, 2, DATE_SUB(NOW(), INTERVAL 1 DAY));
 
+-- Initialisation des donnees Premium
+UPDATE annonce
+SET premium_duree = CASE id
+    WHEN 2 THEN 7
+    WHEN 12 THEN 15
+    WHEN 22 THEN 30
+    WHEN 32 THEN 15
+END,
+premium_fin = DATE_SUB(premium_fin, INTERVAL 1 DAY)
+WHERE id IN (2, 12, 22, 32)
+AND premium_duree IS NULL;
+
+-- Initialisation des tarifs des reservations
+UPDATE reservation r
+JOIN annonce a ON a.id = r.annonce_id
+SET r.prix_jour_applique = a.prix_jour
+WHERE r.prix_jour_applique = 0;
+
 COMMIT;
 
 -- 3. Contrôles de fin d'installation (résultats attendus : 17 tables, 2 vues,

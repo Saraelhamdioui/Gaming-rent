@@ -81,7 +81,7 @@ composer install
 - Ce fichier contient la structure complète et les données de démonstration nécessaires aux tests.
 - L'importation automatique est également disponible avec `php scripts/import_auto.php`.
 - Configurer SMTP Gmail pour recevoir les codes de double authentification.
-- Pour une base existante, sauvegarder puis exécuter les migrations nécessaires : `Database/premium-discount-upgrade.sql`, `Database/evaluation-publication-upgrade.sql` et `Database/lifecycle-notifications-upgrade.sql`.
+- Pour une nouvelle installation, utiliser uniquement Database/gamingrent.sql.
 - Vérifier les paramètres dans `Config/database.php`.
 
 Une annonce Premium active applique une réduction au prix journalier de location : 10 % pour 7 jours, 15 % pour 15 jours et 20 % pour 30 jours. La remise s’applique aux réservations créées pendant la période Premium; les frais de livraison restent inchangés. Le prix journalier remisé et le pourcentage sont enregistrés avec la réservation.
@@ -158,7 +158,7 @@ Le mode debug et la journalisation des codes doivent être
 désactivés en production. Le déploiement nécessite HTTPS.
 
 ## Avis, notifications et administration
-- Base existante : sauvegarder puis exécuter `Database/evaluation-publication-upgrade.sql` et `Database/lifecycle-notifications-upgrade.sql` si les colonnes ne sont pas déjà présentes.
+- Base existante : sauvegarder et appliquer les migrations manquantes, disponibles dans le commit 3adbf8d. Ne pas reimporter le fichier complet.
 - Administrateur : `php scripts/creer_admin.php email mot_de_passe surnom`, puis ouvrir `/admin`.
 - Les notifications unifiées sont visibles par le client et le partenaire sur `/notifications` et dans leur tableau de bord. Elles couvrent les nouvelles annonces (clients abonnés aux catégories/villes correspondantes et partenaire auteur), les demandes et décisions de réservation, les annulations, les locations terminées et les évaluations.
 - Après la fin d’une location, client et partenaire voient un rappel d’évaluation jusqu’à l’envoi de leur propre avis. Les avis restent masqués jusqu’à ce que les deux parties aient répondu, ou jusqu’à leur publication automatique après une semaine.
