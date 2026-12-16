@@ -1,0 +1,362 @@
+/*
+ * Fond « Fluid Field » WebGL de TOUTE la page d'accueil (chargé uniquement par Views/index.php, après home.css et homepage.css).
+ * Un seul canvas fixe (rendu par assets/js/hero-galaxy.js) derrière tout le contenu ; les sections sont translucides pour le laisser voir.
+ * Aucune autre page n'est affectée (ce fichier n'est lié que par l'accueil).
+ * Palette reprise de home.css : #100d19 (fond), #7441e1 / #8c5aef (boutons), #bb9fff (accent), #b9b0c9 (texte doux).
+ */
+
+/* ---------- Fond global Fluid Field ---------- */
+html { background: #05030b; }
+body { background: transparent; } /* le fond opaque de home.css masquerait l'animation */
+
+.fluid-bg {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    /* Fond de secours CSS (WebGL indisponible, « réduire les animations », économie de données) :
+       faisceaux violets et bleutés sur noir profond, dans le même esprit que le shader. */
+    background:
+        radial-gradient(ellipse 70% 55% at 78% 22%, #5b2fc47a, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 12% 78%, #2a3fb85c, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 48% 50%, #3a1f7340, transparent 75%),
+        linear-gradient(135deg, #07040f 0%, #0d0820 50%, #06030c 100%);
+}
+.fluid-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease; /* fondu doux : le fond de secours reste visible dessous pendant le chargement */
+}
+html.fluid-ready .fluid-canvas { opacity: 1; }
+
+/* Texture discrète du design d'origine : grain + fines diagonales. */
+.fluid-grain {
+    position: fixed;
+    inset: 0;
+    opacity: .07;
+    background-image:
+        repeating-linear-gradient(45deg, #ffffff30 0, #ffffff30 1px, transparent 1px, transparent 12px),
+        url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E");
+}
+
+/* Voile sombre global : léger, plus dense en haut (navbar) et en bas (footer), pour garder la lisibilité du texte. */
+.fluid-overlay {
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 120% 90% at 50% 45%, transparent 40%, #05030a66 100%),
+        linear-gradient(180deg, #07040f73 0%, #07040f38 38%, #07040f38 65%, #07040f85 100%);
+}
+
+/* Fond de secours très légèrement vivant (uniquement quand le WebGL n'est pas utilisé). */
+html.fluid-static .fluid-bg::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(ellipse 35% 30% at 70% 40%, #8c5aef33, transparent 70%);
+    animation: fluid-drift 22s ease-in-out infinite alternate;
+}
+@keyframes fluid-drift { to { transform: translate3d(-8%, 6%, 0) scale(1.15); } }
+
+/* ---------- Navbar & footer : verre sombre violet ---------- */
+.site-header.home-header {
+    position: relative;
+    z-index: 20;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.home-header .nav {
+    position: relative;
+    isolation: isolate;
+    width: min(1320px, calc(100% - 32px));
+    min-height: 58px;
+    gap: 18px;
+    padding: 5px 14px;
+    border: 1px solid #ffffff38;
+    border-radius: 999px;
+    background: linear-gradient(145deg, #492d65e8, #291449d9);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: inset 1px 1px 0 #ffffff45, inset -1px -1px 0 #ffffff1f, 0 10px 24px #12092370;
+}
+.home-header .nav::before {
+    position: absolute;
+    top: 1px;
+    right: 22px;
+    left: 22px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ffffff8c 22%, #ffffff45 78%, transparent);
+    content: "";
+    pointer-events: none;
+}
+.home-header .nav::after {
+    position: absolute;
+    right: 18px;
+    bottom: 0;
+    left: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #d5b9ff99 25%, #d5b9ff99 75%, transparent);
+    content: "";
+    pointer-events: none;
+}
+.home-header .nav-link {
+    position: relative;
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    padding: 8px 13px;
+    border: 1px solid #ffffff35;
+    border-radius: 999px;
+    background: #ffffff0d;
+    box-shadow: inset 1px 1px 0 #ffffff16;
+    color: #eee5ff;
+    font-size: 14px;
+    transition: color .18s, background .18s, border-color .18s;
+}
+.home-header .nav-link::after {
+    position: absolute;
+    right: 7px;
+    bottom: -1px;
+    left: 7px;
+    height: 9px;
+    border-top: 1px solid #d5b9ff;
+    border-radius: 50% 50% 0 0;
+    content: "";
+    filter: drop-shadow(0 0 4px #c69bff);
+    opacity: 0;
+    transform: translateY(3px) scaleX(.7);
+    transition: opacity .18s, transform .18s;
+}
+.home-header .nav-link:hover,
+.home-header .nav-link:focus-visible { color: #fff; }
+.home-header .nav-link:hover { border-color: #ffffff75; background: #ffffff20; }
+.home-header .nav-link:hover::after,
+.home-header .nav-link:focus-visible::after { opacity: 1; transform: translateY(0) scaleX(1); }
+.home-header .home-nav-search {
+    border-color: #ffffff4d;
+    background: #ffffff17;
+    box-shadow: inset 1px 1px 0 #ffffff29;
+}
+.home-header .home-nav-search input { color: #fff; }
+.home-header .home-nav-search input::placeholder { color: #f4edffb8; }
+.home-header .home-nav-icon {
+    border-color: #ffffff45;
+    background: #ffffff12;
+    box-shadow: inset 1px 1px 0 #ffffff20;
+    transition: background .18s, border-color .18s, transform .18s;
+}
+.home-header .home-nav-icon:hover {
+    transform: translateY(-1px);
+    border-color: #ffffff80;
+    background: #ffffff24;
+}
+.home-header .nav-actions .button { border-radius: 999px; }
+.home-header .nav-actions .button.outline {
+    border-color: #ffffff45;
+    background: #ffffff12;
+    box-shadow: inset 1px 1px 0 #ffffff20;
+}
+.home-header .nav-actions .button.outline:hover { background: #ffffff24; }
+.home-header .nav-actions .button.quiet {
+    border: 1px solid #ffffff45;
+    background: #ffffff12;
+    color: #f4edff;
+    box-shadow: inset 1px 1px 0 #ffffff20;
+}
+.home-header .nav-actions .button.quiet:hover { background: #ffffff24; }
+.home-header .nav-actions .button.primary {
+    border: 1px solid #ffffff35;
+    box-shadow: inset 1px 1px 0 #ffffff30, 0 8px 24px #7648d635;
+}
+.home-header .nav-actions .button:focus-visible,
+.home-header .nav-link:focus-visible,
+.home-header .home-nav-icon:focus-visible {
+    outline: 2px solid #e1ccff;
+    outline-offset: 3px;
+}
+.home-footer {
+    border-top-color: #ffffff1c;
+    background: #0a071299;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+/* ---------- Hero : plus de carte, le texte repose directement sur la galaxie ---------- */
+.hero {
+    min-height: clamp(540px, 68vh, 640px);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.hero.hero-authenticated { min-height: clamp(480px, 60vh, 560px); }
+.hero .hero-copy { padding-left: 0; } /* aligné sur le reste de la page (plus de carte autour) */
+
+.hero h1 { text-shadow: 0 2px 28px #0b0716a6; }
+.hero-line { display: block; overflow: hidden; padding: 0 .06em .1em 0; margin-bottom: -.1em; }
+.hero-line > span { display: inline-block; will-change: transform; }
+.hero h1 em {
+    background: linear-gradient(100deg, #bb9fff 0%, #e4d8ff 40%, #bb9fff 62%, #a98aff 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #bb9fff; /* repli si background-clip:text n'est pas supporté */
+    text-shadow: none; /* sinon l'ombre assombrit le dégradé à travers le texte transparent */
+    filter: drop-shadow(0 2px 14px #0b0716a6);
+    animation: hero-shimmer 7s ease-in-out 2s infinite alternate;
+}
+.hero p { color: #e0d8ef; text-shadow: 0 1px 16px #0b0716cc; }
+.eyebrow { color: #d6c8f5; text-shadow: 0 1px 12px #0b0716cc; }
+.eyebrow span { animation: hero-pulse 2.8s ease-in-out infinite; }
+.art-label { text-shadow: 0 1px 10px #0b0716; }
+.hero-art svg { filter: drop-shadow(0 18px 34px #0a0518b3) drop-shadow(0 0 40px #7441e155); }
+
+/* Titres de section lisibles sur la vidéo. */
+.section-heading h2, .home-section-heading h2 { text-shadow: 0 1px 16px #08051099; }
+.home-kicker, .section-heading > span, .catalogue-note { text-shadow: 0 1px 12px #080510; }
+.home-see-all { text-shadow: 0 1px 12px #080510; }
+
+/* ---------- Boutons du hero ---------- */
+.hero .button { position: relative; overflow: hidden; padding: 14px 24px; border-radius: 12px; letter-spacing: .1px; }
+.hero .button.primary {
+    background: linear-gradient(120deg, #7441e1, #8c5aef 55%, #9a6cff);
+    box-shadow: 0 10px 30px #7648d66b, inset 0 1px 0 #ffffff3d;
+}
+.hero .button.primary:hover { box-shadow: 0 16px 40px #8554f08c, 0 0 0 1px #c4a7ff55, inset 0 1px 0 #ffffff4d; }
+.hero .button.primary::after { /* reflet qui traverse le bouton au survol */
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -60%;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, #ffffff40, transparent);
+    transform: skewX(-20deg);
+    transition: transform .7s ease;
+    pointer-events: none;
+}
+.hero .button.primary:hover::after { transform: translateX(520%) skewX(-20deg); }
+.hero .button.outline {
+    border-color: #ffffff40;
+    background: #ffffff12;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 #ffffff1f;
+}
+.hero .button.outline:hover { border-color: #c4a7ffaa; background: #ffffff1f; }
+.hero .button span[aria-hidden] { transition: transform .2s ease; }
+.hero .button:hover span[aria-hidden] { transform: translateY(2px); }
+
+/* ---------- Catégories : cartes en verre violet (visiteur et connecté) ---------- */
+.category, .category.video, .category.gear,
+.home-category-card, .home-category-console, .home-category-gear {
+    border-color: #a78bfa38;
+    background: linear-gradient(145deg, #3a265c8c, #1c122f80);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 10px 30px -14px #07040f, inset 0 1px 0 #ffffff14;
+}
+.category.video, .home-category-console { background: linear-gradient(145deg, #2c2d5e8c, #1a123080); }
+.category.gear, .home-category-gear { background: linear-gradient(145deg, #4a2a5e8c, #1c122f80); }
+.category:hover, .home-category-card:hover { border-color: #b79bff; background-color: #ffffff0a; }
+
+/* ---------- Cartes produit : verre sombre, texte clair ---------- */
+.home-product {
+    border-color: #a78bfa38;
+    background: #1a112e94;
+    color: #f1eafc;
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 10px 28px -12px #07040f, inset 0 1px 0 #ffffff14;
+}
+.home-product:hover {
+    border-color: #b79bff;
+    background: #241640b0;
+    box-shadow: 0 14px 34px -10px #07040f, 0 0 18px #8c5aef40, inset 0 1px 0 #ffffff1f;
+}
+/* Vignette photo arrondie sur fond sombre : les visuels produit (fonds violets) s'intègrent sans bandes claires. */
+.home-product-image { margin: 6px 6px 0; border-radius: 8px; background: #140c26; }
+.home-product-category { color: #c4a7ff; }
+.home-product-details h3 { color: #f6f2ff; }
+.home-product-city { color: #c3b9d6; }
+.home-rent-link { background: #a78bfa2e; color: #eadfff; border: 1px solid #a78bfa4d; }
+.home-rent-link:hover { background: #a78bfa52; color: #fff; }
+.home-empty { border-color: #8f72c466; background: #150d2780; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #d6cce8; }
+
+/* Sans prise en charge du flou, on compense par un fond un peu plus dense pour garder le contraste. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .home-header .nav { background: #291449; }
+    .home-footer { background: #0a0712e6; }
+    .category, .category.video, .category.gear, .home-category-card, .home-category-console, .home-category-gear { background: #241838e0; }
+    .home-product { background: #1a112ee6; }
+    .home-empty { background: #150d27d9; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .home-header .nav { background: #291449; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .home-header .home-nav-search { background: #492d65; }
+}
+@media (max-width: 850px) {
+    .home-header .nav { gap: 12px; }
+    .home-header .nav-link { display: none; }
+}
+@media (min-width: 691px) and (max-width: 850px) {
+    .home-header .nav { gap: 9px; }
+    .home-header .nav-link { display: inline-flex; padding-inline: 8px; font-size: 12px; }
+}
+@media (max-width: 600px) {
+    .home-header .nav { min-height: 70px; flex-wrap: wrap; gap: 9px; padding: 8px 10px; }
+    .home-header .nav-link { display: none; }
+}
+
+/* ---------- Animations d'entrée du hero ---------- */
+/* Les éléments .hero-anim démarrent « cachés » grâce au fill-mode backwards ; sans JS ils s'animent simplement au chargement. */
+.hero-eyebrow.hero-anim { animation: hero-fade .9s ease-out calc(var(--d, 0s)) backwards; }
+.hero-line > .hero-anim { animation: hero-line 1.1s cubic-bezier(.2, .8, .2, 1) calc(var(--d, 0s)) backwards; }
+.hero-text.hero-anim,
+.hero-actions.hero-anim { animation: hero-rise .9s cubic-bezier(.2, .8, .2, 1) calc(var(--d, 0s)) backwards; }
+.hero-art.hero-anim { animation: hero-art-in 1.4s cubic-bezier(.2, .8, .2, 1) calc(var(--d, 0s)) backwards; }
+
+/* Le splash d'intro retient la page : on patiente tant qu'il est actif (filet de sécurité à 6 s, comme splash.css). */
+html.gr-splash-hold .hero-anim,
+html.gr-splash-hold .hero-line > .hero-anim { opacity: 0; animation: hero-release .01s linear 6s forwards; }
+
+@keyframes hero-fade { from { opacity: 0; } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes hero-line { from { transform: translateY(105%); } }
+@keyframes hero-art-in { from { opacity: 0; transform: scale(.92) translateY(14px); } }
+@keyframes hero-shimmer { to { background-position: 100% 0; } }
+@keyframes hero-pulse { 50% { opacity: .45; box-shadow: 0 0 4px #b49aff; } }
+@keyframes hero-release { to { opacity: 1; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 850px) {
+    .hero { min-height: clamp(500px, 64vh, 580px); }
+    .hero.hero-authenticated { min-height: clamp(440px, 56vh, 520px); }
+}
+@media (max-width: 600px) {
+    .hero, .hero.hero-authenticated { min-height: 0; }
+    .hero .hero-copy { padding: 22px 0 6px; }
+    .hero .button { padding: 13px 18px; }
+    .hero-art { padding-bottom: 28px; }
+    /* Voile un peu plus dense sur mobile (texte sur toute la largeur). */
+    .fluid-overlay { background: linear-gradient(180deg, #07040f99, #07040f5c 50%, #07040fa6); }
+    /* Moins de flou = moins de charge GPU sur téléphone. */
+    .home-product, .category, .home-category-card { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
+
+/* ---------- Accessibilité : « réduire les animations » ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .fluid-canvas { transition: none; }
+    .hero h1 em { animation: none; }
+    .hero-anim, .hero-line > .hero-anim { animation: none !important; opacity: 1 !important; transform: none !important; }
+    html.fluid-static .fluid-bg::after { animation: none; }
+}

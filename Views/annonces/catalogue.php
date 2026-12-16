@@ -16,11 +16,14 @@ $user = Auth::user();
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
 
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     >
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/map-popup.css">
 
     <script
         src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"

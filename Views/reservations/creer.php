@@ -59,6 +59,8 @@ $discountedDailyPrice = PremiumPricing::discountedPriceCents(
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/reservation.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
     <script src="<?= $baseUrl ?>/assets/js/reservations.js" defer></script>
 </head>
 <body>

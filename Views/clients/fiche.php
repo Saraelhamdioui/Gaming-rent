@@ -28,6 +28,8 @@ $reviews = $profiles->publishedReviews($clientId);
     <title>Fiche client | Gaming Rent</title>
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/espace.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
 </head>
 <body class="space-body">
 <header class="space-header">

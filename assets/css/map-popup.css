@@ -1,0 +1,179 @@
+/* Popups de la carte du catalogue (ouverts au survol sur ordinateur, au tap sur mobile).
+   - Annonce classique : Liquid Glass violet (même recette que glass.css).
+   - Annonce Premium   : or lumineux, bordure dorée rotative, glow, légère rotation 3D, effet flottant
+                         (cadre photo inset, pilule dorée, stats à séparateurs, flèches et points). */
+
+/* --- Enveloppe Leaflet : on la rend transparente, la carte dessine tout --- */
+.leaflet-container .gr-popup { margin-bottom: 12px; }
+.leaflet-container .gr-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 22px; background: transparent; box-shadow: none; color: inherit; }
+.leaflet-container .gr-popup .leaflet-popup-content { margin: 0; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+.leaflet-container .gr-popup .leaflet-popup-tip-container { display: none; }
+.leaflet-container .gr-popup a.leaflet-popup-close-button {
+    top: 15px; right: 15px; width: 28px; height: 28px; padding: 0; z-index: 6;
+    border: 1px solid rgba(255, 255, 255, .34); border-radius: 50%; background: rgba(20, 20, 24, .32);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #fff; font: 400 18px/26px "Segoe UI", system-ui, sans-serif; text-align: center; transition: background-color .2s;
+}
+.leaflet-container .gr-popup a.leaflet-popup-close-button:hover { background: rgba(20, 20, 24, .55); color: #fff; }
+
+/* --- Carte (base = annonce classique, Liquid Glass violet) --- */
+.gr-popup .gr-pop-card {
+    --ink: #281741; --ink-2: #47385f; --line: rgba(40, 23, 65, .16); --focus: #7932c5;
+    position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
+    width: min(296px, calc(100vw - 72px)); padding: 7px; border: 1px solid #ffffff80; border-radius: 22px; color: var(--ink);
+    background: radial-gradient(240px circle at var(--x, -300px) var(--y, -300px), #ffffffb3, transparent 70%), var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim);
+    animation: gr-pop-in .5s var(--ease) both;
+}
+.gr-popup .gr-pop-card *, .gr-popup .gr-pop-card *::before, .gr-popup .gr-pop-card *::after { box-sizing: border-box; }
+
+.gr-popup .gr-pop-frame { position: relative; height: 150px; overflow: hidden; border-radius: 15px; background: #1a1c1f; animation: gr-frame-in .6s var(--ease) both; }
+.gr-popup .gr-pop-photo, .gr-popup .gr-pop-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
+.gr-popup .gr-pop-photo img { object-fit: cover; object-position: 50% 55%; user-select: none; animation: gr-img-in .7s var(--ease) both; }
+.gr-popup .gr-pop-nophoto { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(140deg, #2a2040, #1a1527); color: #c9bde0; font-size: 12px; }
+.gr-popup .gr-pop-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10, 12, 14, .5) 0%, rgba(10, 12, 14, 0) 34%, rgba(10, 12, 14, 0) 60%, rgba(8, 10, 12, .6) 100%); }
+
+/* Pilule « Premium » : verre dépoli du bouton de la carte 21st.dev */
+.gr-popup .gr-pop-badge {
+    position: absolute; left: 10px; top: 10px; z-index: 2; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, .14); color: #ffe9a8; font-size: 12px; font-weight: 600; letter-spacing: .01em; white-space: nowrap;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .3);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+}
+
+/* Flèches et points (plusieurs annonces à la même position) */
+.gr-popup .gr-pop-arrow {
+    position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; margin-top: -15px; padding: 0 0 2px;
+    border: 1px solid rgba(255, 255, 255, .34); border-radius: 50%; background: rgba(20, 20, 24, .28);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #fff; font: 400 20px/1 "Segoe UI", system-ui, sans-serif; cursor: pointer; transition: background-color .2s;
+}
+.gr-popup .gr-pop-arrow:hover { background: rgba(20, 20, 24, .5); }
+.gr-popup .gr-pop-arrow-prev { left: 8px; }
+.gr-popup .gr-pop-arrow-next { right: 8px; }
+.gr-popup .gr-pop-dots { position: absolute; left: 50%; bottom: 8px; z-index: 2; display: flex; gap: 2px; transform: translateX(-50%); }
+.gr-popup .gr-pop-dot { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; }
+.gr-popup .gr-pop-dot::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .45); transition: background-color .3s; }
+.gr-popup .gr-pop-dot[aria-current="true"]::before { background: #fff; }
+.gr-popup .gr-pop-arrow:focus-visible, .gr-popup .gr-pop-dot:focus-visible, .gr-popup a.gr-pop-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Texte */
+.gr-popup .gr-pop-body { padding: 14px 10px 6px; }
+.gr-popup .gr-pop-body > * { animation: gr-rise .5s var(--ease) both; }
+.gr-popup .gr-pop-body > :nth-child(1) { animation-delay: .08s; }
+.gr-popup .gr-pop-body > :nth-child(2) { animation-delay: .12s; }
+.gr-popup .gr-pop-body > :nth-child(3) { animation-delay: .17s; }
+.gr-popup .gr-pop-body > :nth-child(4) { animation-delay: .22s; }
+.gr-popup .gr-pop-body > :nth-child(5) { animation-delay: .27s; }
+.gr-popup .gr-pop-title { margin: 0; overflow: hidden; color: inherit; font-size: 19px; font-weight: 600; line-height: 1.18; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.gr-popup .gr-pop-sub { margin: 3px 0 0; overflow: hidden; color: var(--ink-2); font-size: 12.5px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.gr-popup .gr-pop-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; margin-top: 11px; }
+.gr-popup .gr-pop-price strong { color: #5b23a0; font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.gr-popup .gr-pop-price span, .gr-popup .gr-pop-price del { color: var(--ink-2); font-size: 12px; }
+.gr-popup .gr-pop-price em { padding: 2px 8px; border-radius: 999px; background: #d9f3e4; color: #17663a; font-size: 11px; font-style: normal; font-weight: 700; }
+.gr-popup .gr-pop-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: space-between; margin-top: 12px; }
+.gr-popup .gr-pop-stat { min-width: 0; padding: 0 12px; border-left: 1px solid var(--line); }
+.gr-popup .gr-pop-stat:first-child { padding-left: 0; border-left: 0; }
+.gr-popup .gr-pop-stat:last-child { padding-right: 0; }
+.gr-popup .gr-pop-sv { display: block; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.gr-popup .gr-pop-sl { display: block; margin-top: 2px; color: var(--ink-2); font-size: 11.5px; white-space: nowrap; }
+
+/* Bouton : violet du site (classique) */
+.gr-popup a.gr-pop-btn {
+    display: flex; align-items: center; justify-content: center; height: 42px; margin-top: 14px; border-radius: 999px;
+    background: linear-gradient(120deg, #7441e1, #8c5aef); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none;
+    box-shadow: inset 1px 1px #ffffff80, inset 0 -5px 10px -5px #29144980, 0 6px 14px -8px #291449;
+    transition: transform .3s var(--ease), filter .2s;
+}
+.gr-popup a.gr-pop-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+/* --- Premium : or lumineux, bordure dorée rotative, glow, légère rotation 3D, flottement --- */
+.gr-popup .gr-pop-card.is-premium {
+    --ink: #3b2a06; --ink-2: #7a6232; --line: rgba(122, 84, 0, .24); --focus: #b8860b;
+    border: 0; background: #f6d77a; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: 0 0 0 1px rgba(255, 224, 138, .5), 0 0 26px -2px rgba(255, 196, 60, .6), 0 22px 44px -20px rgba(120, 78, 0, .55);
+    animation: gr-pop-in-3d .65s var(--ease) both, gr-glow 3s ease-in-out .65s infinite alternate, gr-float 4.2s ease-in-out .65s infinite alternate;
+}
+/* Le carré conique tourne derrière ; la face intérieure (::after) ne laisse voir que 3 px de bord. */
+.gr-popup .gr-pop-card.is-premium::before {
+    content: ""; position: absolute; left: 50%; top: 50%; z-index: -2; width: 200%; aspect-ratio: 1; translate: -50% -50%;
+    background: conic-gradient(from 0deg, #b8860b 0deg, #ffd96b 60deg, #fffbe0 95deg, #ffd96b 130deg, #c9961a 200deg, #fff1b8 250deg, #e0a81f 310deg, #b8860b 360deg);
+    animation: gr-spin 3.8s linear infinite;
+}
+/* Face champagne dorée + éclat qui balaie la carte */
+.gr-popup .gr-pop-card.is-premium::after {
+    content: ""; position: absolute; inset: 3px; z-index: -1; border-radius: 19px;
+    background:
+        linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .6) 50%, transparent 62%) 130% 0 / 260% 100% no-repeat,
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .75), transparent 62%),
+        linear-gradient(160deg, #fffaf0 0%, #fdeeba 48%, #f7d878 100%);
+    animation: gr-shine 4.6s ease-in-out 1s infinite;
+}
+.gr-popup .is-premium .gr-pop-frame { box-shadow: 0 0 0 1px rgba(184, 134, 11, .45), 0 6px 16px -8px rgba(120, 78, 0, .6); }
+.gr-popup .is-premium .gr-pop-badge {
+    background: linear-gradient(135deg, #fff0b3, #f0bf3a 55%, #d4a017); color: #4a3200; text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 10px rgba(240, 180, 40, .6);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.gr-popup .is-premium .gr-pop-price strong { color: #8a5a00; }
+.gr-popup .is-premium .gr-pop-price em { background: rgba(212, 160, 23, .2); color: #7a5200; }
+.gr-popup .is-premium a.gr-pop-btn {
+    background: linear-gradient(120deg, #e3ad22, #ffe28a 50%, #e3ad22); background-size: 200% 100%; color: #3b2600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 -5px 10px -5px rgba(150, 100, 0, .45), 0 8px 18px -8px rgba(150, 100, 0, .7);
+    transition: transform .3s var(--ease), background-position .5s var(--ease), box-shadow .3s;
+}
+.gr-popup .is-premium a.gr-pop-btn:hover { background-position: 100% 0; filter: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 8px 18px -8px rgba(150, 100, 0, .7), 0 0 20px 0 rgba(255, 200, 70, .75); }
+
+/* Inclinaison 3D douce, pilotée par la souris (--rx / --ry posés par catalogue.js) */
+.gr-popup .gr-pop[data-tilt] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s var(--ease); will-change: transform; }
+
+/* --- Animations (courbe du site : --ease) --- */
+@keyframes gr-spin { to { rotate: 360deg; } }
+@keyframes gr-glow {
+    from { box-shadow: 0 0 0 1px rgba(255, 224, 138, .5), 0 0 22px -4px rgba(255, 196, 60, .5),  0 22px 44px -20px rgba(120, 78, 0, .55); }
+    to   { box-shadow: 0 0 0 1px rgba(255, 236, 170, .85), 0 0 40px 0 rgba(255, 200, 70, .85), 0 22px 44px -20px rgba(120, 78, 0, .55); }
+}
+@keyframes gr-pop-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes gr-pop-in-3d { from { opacity: 0; transform: perspective(700px) translateY(14px) rotateX(-18deg) scale(.93); } }
+@keyframes gr-float { from { translate: 0 0; } to { translate: 0 -5px; } }
+@keyframes gr-shine { 0%, 35% { background-position: 130% 0, 0 0, 0 0; } 75%, 100% { background-position: -40% 0, 0 0, 0 0; } }
+@keyframes gr-frame-in { from { border-radius: 22px; } }
+@keyframes gr-img-in { from { transform: scale(1.12); } }
+@keyframes gr-rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* --- Transition « Page Swipe » vers la fiche de l'annonce --- */
+.gr-swipe {
+    position: fixed; z-index: 1000; inset: 0; pointer-events: none; transform: translateX(104%);
+    background: radial-gradient(60% 50% at 80% 20%, #a367e655, transparent 70%), linear-gradient(120deg, #492d65, #291449 55%, #140b2e);
+    box-shadow: 0 0 80px 10px #a678f073, inset 1px 0 #ffffff59;
+    animation: gr-swipe-in .48s cubic-bezier(.76, 0, .24, 1) forwards;
+}
+body.is-swiping > main { opacity: .55; transform: translateX(-9vw); transition: transform .48s var(--ease), opacity .48s; }
+@keyframes gr-swipe-in { to { transform: translateX(0); } }
+
+/* --- Responsive : la carte mobile ne fait que 340 px de haut, on compacte --- */
+@media (max-width: 850px) {
+    .leaflet-container .gr-popup { margin-bottom: 8px; }
+    .gr-popup .gr-pop-card { width: min(296px, calc(100vw - 80px)); }
+    .gr-popup .gr-pop-frame { height: 84px; }
+    .gr-popup .gr-pop-body { padding-top: 9px; }
+    .gr-popup .gr-pop-title { font-size: 17px; }
+    .gr-popup .gr-pop-sub { margin-top: 2px; }
+    .gr-popup .gr-pop-price { gap: 2px 5px; margin-top: 6px; }
+    .gr-popup .gr-pop-price strong { font-size: 19px; }
+    .gr-popup .gr-pop-price em { padding: 2px 6px; font-size: 10.5px; }
+    .gr-popup .gr-pop-stats { margin-top: 7px; }
+    .gr-popup .gr-pop-stat { padding: 0 8px; }
+    .gr-popup a.gr-pop-btn { height: 36px; margin-top: 9px; }
+}
+
+/* --- Accessibilité --- */
+@media (prefers-reduced-motion: reduce) {
+    .gr-popup .gr-pop-card, .gr-popup .gr-pop-card *, .gr-popup .gr-pop-card::before, .gr-popup .gr-pop-card::after { animation: none !important; transition: none !important; }
+    .gr-popup .gr-pop[data-tilt] { transform: none; transition: none; }
+    .gr-swipe { animation: none; transform: none; }
+    body.is-swiping > main { transform: none; transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .gr-popup .gr-pop-card:not(.is-premium) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

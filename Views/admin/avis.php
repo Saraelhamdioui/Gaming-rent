@@ -1,4 +1,5 @@
 <table class="page-table">
+    <tr><th>Auteur et cible</th><th>Note et commentaire</th><th>État</th><th>Action</th></tr>
     <?php foreach ($reviews->all() as $row): ?>
     <tr>
         <td><?= e($row['auteur']) ?> → <?= e($row['cible']) ?> (réservation <?= (int) $row['reservation_id'] ?>)</td>

@@ -12,6 +12,8 @@ if ($baseUrl === '/') {
     <meta name="app-base" content="<?= htmlspecialchars($baseUrl, ENT_QUOTES) ?>">
     <title>Mon profil | Gaming Rent</title>
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/auth.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
     <script src="<?= $baseUrl ?>/assets/js/profil.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/password.js" defer></script>
 </head>

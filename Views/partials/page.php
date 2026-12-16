@@ -28,6 +28,8 @@ function pageStart(string $title, ?array $user): void
     <title><?= e($title) ?> | Gaming Rent</title>
     <link rel="stylesheet" href="<?= $base ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $base ?>/assets/css/espace.css">
+    <link rel="stylesheet" href="<?= $base ?>/assets/css/glass.css">
+    <script defer src="<?= $base ?>/assets/js/glass.js"></script>
     <script src="<?= $base ?>/assets/js/confirm.js" defer></script>
 </head>
 <body class="space-body">
