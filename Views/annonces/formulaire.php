@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/home.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/site-header-glass.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
 
     <script src="<?= $baseUrl ?>/assets/js/common.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/annonce-form.js" defer></script>

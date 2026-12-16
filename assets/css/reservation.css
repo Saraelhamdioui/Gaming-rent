@@ -21,3 +21,39 @@
 .p3-status { color: #c8afff; font-weight: 700; }
 .p3-action { margin: 8px 8px 0 0; padding: 8px 12px; color: #fff; background: #6940d2; border: 0; border-radius: 8px; cursor: pointer; }
 @media (max-width: 650px) { .p3-home { display: grid; } .p3-panel { padding: 22px; } }
+
+/* Champs date / heure du formulaire de réservation : verre clair violet (thème GamingRent) au lieu du noir */
+body .p3-panel #reservation-form input:is([type=date], [type=time]) {
+    color-scheme: light; min-height: 46px; padding: 10px 14px; border: 1px solid #ffffffd9; border-radius: 12px; color: #281741; font: inherit; font-weight: 600; cursor: pointer;
+    background: linear-gradient(135deg, #ffffffb3, #eadcff99);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+    box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #b58cff59, 0 8px 18px -12px #291449;
+    transition: box-shadow .25s, transform .25s;
+}
+body .p3-panel #reservation-form input:is([type=date], [type=time]):hover { box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #8c5aef99, 0 10px 20px -12px #5b23a0; }
+body .p3-panel #reservation-form input:is([type=date], [type=time]):focus-visible { outline: none; box-shadow: inset 1.5px 1.5px 1px #fff, 0 0 0 2px #8c5aef, 0 0 0 5px #8c5aef40, 0 10px 22px -10px #5b23a0; }
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit { color: #281741; }
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-month-field:focus,
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-day-field:focus,
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-year-field:focus,
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-hour-field:focus,
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-minute-field:focus,
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-datetime-edit-second-field:focus { background: #8c5aef; color: #fff; border-radius: 5px; }
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-calendar-picker-indicator {
+    padding: 5px; border-radius: 8px; cursor: pointer; opacity: .95;
+    filter: invert(24%) sepia(80%) saturate(2600%) hue-rotate(250deg) brightness(.9);
+}
+body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-calendar-picker-indicator:hover { background: #8c5aef26; }
+
+/* Champ « Adresse de livraison » : même verre clair violet que les champs date / heure */
+body .p3-panel #reservation-form input[name=adresse_livraison] {
+    min-height: 46px; padding: 10px 14px; border: 1px solid #ffffffd9; border-radius: 12px; color: #281741; font: inherit; font-weight: 600;
+    background: linear-gradient(135deg, #ffffffb3, #eadcff99);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+    box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #b58cff59, 0 8px 18px -12px #291449;
+    transition: box-shadow .25s;
+}
+body .p3-panel #reservation-form input[name=adresse_livraison]::placeholder { color: #6d5a8c; font-weight: 500; }
+body .p3-panel #reservation-form input[name=adresse_livraison]:hover { box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #8c5aef99, 0 10px 20px -12px #5b23a0; }
+body .p3-panel #reservation-form input[name=adresse_livraison]:focus-visible { outline: none; box-shadow: inset 1.5px 1.5px 1px #fff, 0 0 0 2px #8c5aef, 0 0 0 5px #8c5aef40, 0 10px 22px -10px #5b23a0; }

@@ -18,6 +18,28 @@ final class Admin
         )->fetch();
     }
 
+    // Données du tableau de bord : agrégats réels, aucune valeur simulée.
+    public function dashboard(int $months): array
+    {
+        $start = (new DateTimeImmutable('first day of this month'))->modify('-' . ($months - 1) . ' months');
+        $series = [];
+        foreach (['reservation' => 'date_creation', 'utilisateur' => 'date_inscription'] as $table => $column) {
+            $stmt = $this->db->prepare("SELECT DATE_FORMAT($column, '%Y-%m') m, COUNT(*) FROM $table WHERE $column >= ? GROUP BY m");
+            $stmt->execute([$start->format('Y-m-d')]);
+            $found = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+            for ($i = 0; $i < $months; $i++) {
+                $month = $start->modify("+$i months");
+                $series[$table][$month->format('m/y')] = (int) ($found[$month->format('Y-m')] ?? 0);
+            }
+        }
+        return [
+            'series' => $series,
+            'statuts' => $this->db->query('SELECT statut, COUNT(*) FROM reservation GROUP BY statut ORDER BY COUNT(*) DESC')->fetchAll(PDO::FETCH_KEY_PAIR),
+            'volume' => (float) $this->db->query("SELECT COALESCE(SUM(prix_total), 0) FROM reservation WHERE statut IN ('confirmee','en_cours','terminee')")->fetchColumn(),
+            'ouvertes' => (int) $this->db->query("SELECT COUNT(*) FROM reclamation WHERE statut IN ('ouverte','en_cours')")->fetchColumn(),
+        ];
+    }
+
     public function users(): array
     {
         return $this->db->query(

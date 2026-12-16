@@ -1,4 +1,5 @@
 <table class="page-table">
+    <tr><th>Réclamation</th><th>Traitement</th></tr>
     <?php foreach ($complaints->all() as $row): ?>
     <tr>
         <td><strong><?= e($row['sujet']) ?></strong><br><?= e($row['auteur']) ?><?= $row['reservation_id'] ? ' · réservation ' . (int) $row['reservation_id'] : '' ?>

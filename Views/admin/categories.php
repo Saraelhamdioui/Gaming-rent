@@ -3,6 +3,7 @@
     <input name="nom" required maxlength="80" placeholder="Nouvelle catégorie"><button class="page-btn">Ajouter</button>
 </form>
 <table class="page-table">
+    <tr><th>Catégorie</th><th>Objets</th><th>Action</th></tr>
     <?php foreach ($admin->categories() as $row): ?>
     <tr>
         <td><form method="post" class="page-inline">

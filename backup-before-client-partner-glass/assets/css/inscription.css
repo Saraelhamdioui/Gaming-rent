@@ -1,0 +1,26 @@
+/* Page d'inscription : complète login.css (chargé avant) pour les éléments propres au formulaire d'inscription. */
+
+/* Même rythme vertical que le formulaire de connexion */
+.login-page #register-form .form-group{margin-bottom:24px}
+.login-page #register-form .form-row{gap:0 16px}
+.login-page .form-group small{margin-top:8px;color:rgba(255,255,255,.5);font-size:12px}
+
+/* Champs de mot de passe : bouton œil identique à celui de la connexion.
+   auth.js remplace le texte du bouton (Afficher/Masquer) : il est masqué et l'icône suit aria-pressed. */
+.login-page .password-wrapper input{padding-right:44px}
+.login-page .toggle-password{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;width:18px;height:18px;padding:0;border:0;border-radius:0;background:none;color:rgba(255,255,255,.6);font-size:0;line-height:0;cursor:pointer;transition:color .15s}
+.login-page .toggle-password:hover{color:#fff}
+.login-page .toggle-password::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--eye) center/contain no-repeat;mask:var(--eye) center/contain no-repeat;--eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.login-page .toggle-password[aria-pressed="true"]::before{--eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E")}
+
+/* Choix du type de compte : mêmes champs en verre dépoli, accent violet du bouton principal */
+.login-page .role-selection{margin:0 0 24px}
+.login-page .role-selection legend{padding:0;margin-bottom:8px;color:rgba(255,255,255,.8);font-size:14px;font-weight:500}
+.login-page .role-option span{padding:8px 12px;line-height:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(255,255,255,.8);font-weight:500;transition:border-color .15s,background .15s,color .15s}
+.login-page .role-option:hover span{background:rgba(255,255,255,.1);color:#fff}
+.login-page .role-option input:checked+span{background:#9333ea;border-color:#9333ea;color:#fff;box-shadow:0 10px 15px -3px rgba(168,85,247,.2),0 4px 6px -4px rgba(168,85,247,.2)}
+.login-page .role-option input:focus-visible+span{outline:2px solid #a855f7;outline-offset:3px}
+
+/* Erreur de validation et encart d'information */
+.login-page .form-group input[aria-invalid="true"]{border-color:rgba(248,113,113,.7)}
+.login-page .security-info{margin:0 0 24px;padding:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(255,255,255,.8);font-size:14px}

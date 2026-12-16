@@ -107,6 +107,8 @@ $deliveryStatus = [
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/annonces.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/espace.css">
     <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/messaging.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/glass.css">
+    <script defer src="<?= $baseUrl ?>/assets/js/glass.js"></script>
     <script src="<?= $baseUrl ?>/assets/js/espace.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/profil.js" defer></script>
     <script src="<?= $baseUrl ?>/assets/js/messages.js" defer></script>
