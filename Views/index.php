@@ -367,7 +367,6 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
                     <div><span>03</span><h3>Matériel gaming</h3></div>
                 </a>
             </div>
-            <p class="catalogue-note">Catalogue en cours de développement.</p>
         </section>
     <?php else: ?>
         <section class="home-categories" id="univers" aria-labelledby="categories-title">
@@ -414,6 +413,24 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
             <?php endif; ?>
         </section>
 
+        <?php if ($canUseFavorites): ?>
+            <section class="home-listing-section home-favorites-section" id="favoris" aria-labelledby="favorites-title">
+                <div class="home-section-heading">
+                    <div>
+                        <p class="home-kicker">VOTRE SÉLECTION</p>
+                        <h2 id="favorites-title">Mes favoris</h2>
+                    </div>
+                </div>
+                <?php if ($favoriteAnnonces === []): ?>
+                    <p class="home-empty">Vos annonces favorites apparaîtront ici.</p>
+                <?php else: ?>
+                    <div class="home-product-grid home-recent-grid">
+                        <?php $renderListings($favoriteAnnonces, false); ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+
         <section class="home-listing-section home-recent-section" aria-labelledby="recent-title">
             <div class="home-section-heading">
                 <div>
@@ -454,24 +471,6 @@ $renderListings = static function (array $annonces, bool $isPremium) use ($canUs
                 <?php endif; ?>
             </section>
         <?php endforeach; ?>
-    <?php endif; ?>
-
-    <?php if ($canUseFavorites): ?>
-        <section class="home-listing-section home-favorites-section" id="favoris" aria-labelledby="favorites-title">
-            <div class="home-section-heading">
-                <div>
-                    <p class="home-kicker">VOTRE SÉLECTION</p>
-                    <h2 id="favorites-title">Mes favoris</h2>
-                </div>
-            </div>
-            <?php if ($favoriteAnnonces === []): ?>
-                <p class="home-empty">Vos annonces favorites apparaîtront ici.</p>
-            <?php else: ?>
-                <div class="home-product-grid home-recent-grid">
-                    <?php $renderListings($favoriteAnnonces, false); ?>
-                </div>
-            <?php endif; ?>
-        </section>
     <?php endif; ?>
 </main>
 

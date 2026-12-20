@@ -45,26 +45,29 @@ const reservationForm = document.getElementById('reservation-form');
 if (reservationForm) {
     const deliveryOptions = [...reservationForm.querySelectorAll('[name="livraison"]')];
     const address = document.getElementById('delivery-address');
+    const deliveryCity = reservationForm.elements.namedItem('ville_livraison');
+    const postalCode = reservationForm.elements.namedItem('code_postal');
     const priceEstimate = document.getElementById('reservation-price-estimate');
     const startDate = reservationForm.elements.namedItem('date_debut');
-    const startTime = reservationForm.elements.namedItem('heure_debut');
     const endDate = reservationForm.elements.namedItem('date_fin');
-    const endTime = reservationForm.elements.namedItem('heure_fin');
     const dailyPrice = Number(reservationForm.dataset.dailyPrice);
     const discountPercentage = Number(reservationForm.dataset.discountPercentage) || 0;
     const discountedDailyPrice = Math.round(
         dailyPrice * 100 * (100 - discountPercentage) / 100
     ) / 100;
     const deliveryFee = Number(reservationForm.dataset.deliveryFee);
-    const availabilityStartTime = reservationForm.dataset.availabilityStartTime || '';
-    const availabilityEndTime = reservationForm.dataset.availabilityEndTime || '';
+
+    deliveryCity.addEventListener('change', () => {
+        const selectedOption = deliveryCity.options[deliveryCity.selectedIndex];
+        postalCode.value = selectedOption?.dataset.postalCode || '';
+    });
 
     const updatePriceEstimate = () => {
         const start = new Date(`${startDate.value}T00:00:00`);
         const end = new Date(`${endDate.value}T00:00:00`);
         const validDates = startDate.value && endDate.value && end >= start;
         if (!validDates) {
-            priceEstimate.textContent = 'Total estimé : sélectionnez vos dates.';
+            priceEstimate.textContent = '';
             return;
         }
         const days = Math.round((end - start) / 86400000) + 1;
@@ -78,65 +81,60 @@ if (reservationForm) {
         priceEstimate.textContent = `Location : ${rentalTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD${discountText} · Livraison : ${fee.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD · Total : ${total.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD`;
     };
 
-    endDate.min = startDate.min;
+    const addCalendarDays = (isoDate, days) => {
+        const date = new Date(`${isoDate}T00:00:00`);
+        date.setDate(date.getDate() + days);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const availabilityEndMax = endDate.max;
+    const constrainedMaximum = (maximum) => {
+        if (!availabilityEndMax || maximum <= availabilityEndMax) {
+            return maximum;
+        }
+        return availabilityEndMax;
+    };
+    const syncEndDateLimits = () => {
+        if (!startDate.value) {
+            endDate.min = startDate.min;
+            endDate.max = availabilityEndMax;
+            return;
+        }
+        endDate.min = startDate.value;
+        endDate.max = constrainedMaximum(addCalendarDays(startDate.value, 2));
+    };
+
+    syncEndDateLimits();
     startDate.addEventListener('change', () => {
-        endDate.min = startDate.value || startDate.min;
+        syncEndDateLimits();
         if (endDate.value && endDate.value < endDate.min) {
+            endDate.value = '';
+        }
+        if (endDate.value && endDate.max && endDate.value > endDate.max) {
             endDate.value = '';
         }
         syncReservationFields();
     });
     const syncReservationFields = () => {
-        const sameDayStart = startDate.value === endDate.value ? startTime.value : '';
-        const startMinimum = startDate.value === reservationForm.dataset.availabilityStartDate
-            ? availabilityStartTime.slice(0, 8)
+        syncEndDateLimits();
+        const maximumDurationError = startDate.value && endDate.value
+            && endDate.value > addCalendarDays(startDate.value, 2)
+            ? 'La durée maximale de location est de 3 jours.'
             : '';
-        const startMaximum = startDate.value === reservationForm.dataset.availabilityEndDate
-            ? availabilityEndTime.slice(0, 8)
-            : '';
-        const endAvailabilityMinimum = endDate.value === reservationForm.dataset.availabilityStartDate
-            ? availabilityStartTime.slice(0, 8)
-            : '';
-        const endMinimums = [sameDayStart, endAvailabilityMinimum].filter(Boolean).sort();
-        const endMinimum = endMinimums[endMinimums.length - 1] || '';
-        const endMaximum = endDate.value === reservationForm.dataset.availabilityEndDate
-            ? availabilityEndTime.slice(0, 8)
-            : '';
-
-        startTime.min = startMinimum;
-        startTime.max = startMaximum;
-        endTime.min = endMinimum;
-        endTime.max = endMaximum;
-
-        const startTimeError = startMinimum && startTime.value && startTime.value < startMinimum
-            ? 'L’heure de début précède la disponibilité de l’annonce.'
-            : startMaximum && startTime.value && startTime.value > startMaximum
-                ? 'L’heure de début dépasse la disponibilité de l’annonce.'
-                : '';
-        let endTimeError = '';
-        if (startDate.value && startDate.value === endDate.value
-            && startTime.value && endTime.value && endTime.value <= startTime.value) {
-            endTimeError = 'L’heure de fin doit être après l’heure de début.';
-        } else if (endMinimum && endTime.value && endTime.value < endMinimum) {
-            endTimeError = 'L’heure de fin est antérieure à la disponibilité de l’annonce ou à l’heure de début.';
-        } else if (endMaximum && endTime.value && endTime.value > endMaximum) {
-            endTimeError = 'L’heure de fin dépasse la disponibilité de l’annonce.';
-        }
-        startTime.setCustomValidity(startTimeError);
-        endTime.setCustomValidity(endTimeError);
+        endDate.setCustomValidity(maximumDurationError);
         syncDeliveryFields();
     };
     const syncDeliveryFields = () => {
         const wantsDelivery = deliveryOptions.some((option) => option.checked && option.value === '1');
-        address.hidden = !wantsDelivery;
-        address.querySelector('input').required = wantsDelivery;
+        address.querySelectorAll('select, input').forEach((field) => {
+            field.required = wantsDelivery;
+        });
         updatePriceEstimate();
     };
     endDate.addEventListener('change', syncReservationFields);
-    startTime.addEventListener('input', syncReservationFields);
-    startTime.addEventListener('change', syncReservationFields);
-    endTime.addEventListener('input', syncReservationFields);
-    endTime.addEventListener('change', syncReservationFields);
     deliveryOptions.forEach((option) => option.addEventListener('change', syncDeliveryFields));
     syncReservationFields();
 
@@ -146,10 +144,10 @@ if (reservationForm) {
         const data = {
             annonce_id: Number(reservationForm.dataset.annonce),
             date_debut: form.get('date_debut'),
-            heure_debut: form.get('heure_debut') || null,
             date_fin: form.get('date_fin'),
-            heure_fin: form.get('heure_fin') || null,
             livraison: form.get('livraison') === '1',
+            ville_livraison: form.get('ville_livraison') || '',
+            code_postal: form.get('code_postal') || '',
             adresse_livraison: form.get('adresse_livraison') || ''
         };
         try {
@@ -603,50 +601,16 @@ function partnerReservationDialog(reservation) {
         addStatusButton(actions, reservation.id, 'refusee', 'Refuser');
     }
     if (reservation.statut === 'confirmee'
-        && reservation.date_debut <= todayIso()
-        && reservation.etat_remise === 'effectuee') {
+        && reservation.date_debut <= todayIso()) {
         addStatusButton(actions, reservation.id, 'en_cours', 'Démarrer la location');
-    }
-    if (reservation.statut === 'en_cours' && reservation.date_fin <= todayIso()) {
-        addStatusButton(actions, reservation.id, 'terminee', 'Terminer la location');
     }
     if (canCancelReservation(reservation)) {
         addStatusButton(actions, reservation.id, 'annulee', 'Annuler');
     }
 
     dialog.append(heading, product, client);
-    if (['confirmee', 'en_cours'].includes(reservation.statut)) {
-        appendDeliveryActions(dialog, reservation);
-    }
     dialog.append(actions);
     return dialog;
-}
-
-function appendDeliveryActions(dialog, reservation) {
-    if (!['confirmee', 'en_cours'].includes(reservation.statut)
-        || reservation.etat_remise === 'effectuee') {
-        return;
-    }
-    const actions = document.createElement('div');
-    actions.className = 'space-detail-actions';
-    const deliveryStatus = reservation.etat_remise || 'a_preparer';
-    if (reservation.livraison) {
-        if (deliveryStatus === 'a_preparer') {
-            addDeliveryButton(actions, reservation.id, 'en_cours', 'Marquer en livraison');
-        } else if (deliveryStatus === 'en_cours') {
-            addDeliveryButton(actions, reservation.id, 'effectuee', 'Confirmer la livraison');
-        }
-    } else if (deliveryStatus === 'a_preparer') {
-        addDeliveryButton(actions, reservation.id, 'prete', 'Marquer prêt pour retrait');
-    } else if (deliveryStatus === 'prete') {
-        addDeliveryButton(actions, reservation.id, 'effectuee', 'Confirmer le retrait');
-    }
-    if (actions.childElementCount > 0) {
-        const heading = document.createElement('h3');
-        heading.className = 'space-detail-subheading';
-        heading.textContent = 'Suivi de la remise';
-        dialog.append(heading, actions);
-    }
 }
 
 function statusLabel(status) {
@@ -674,7 +638,7 @@ function deliverySummary(reservation) {
 }
 
 function canCancelReservation(reservation) {
-    return ['en_attente', 'confirmee'].includes(reservation.statut)
+    return reservation.statut === 'en_attente'
         && reservation.etat_remise !== 'effectuee'
         && !(reservation.livraison && reservation.etat_remise === 'en_cours');
 }

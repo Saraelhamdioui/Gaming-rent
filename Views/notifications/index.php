@@ -95,12 +95,12 @@ flash($error);
     <?php if ($history === []): ?>
         <div class="space-empty">Aucune notification pour le moment.</div>
     <?php else: ?>
-        <table class="page-table">
+        <table class="page-table notification-history-table">
             <tbody>
             <?php foreach ($history as $row): ?>
                 <?php $presentation = $notifications->presentation($row, $baseUrl, $user['role']); ?>
                 <tr>
-                    <td>
+                    <td class="notification-message">
                         <?php if (!$row['lue']): ?><strong>Non lue · </strong><?php endif; ?>
                         <?php if ($presentation['evaluation_done']): ?>
                             <span class="notification-evaluation-done"><?= e($presentation['text']) ?></span>

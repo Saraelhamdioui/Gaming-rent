@@ -14,6 +14,7 @@
 .home-nav-favorites { grid-auto-flow: column; gap: 2px; width: auto; min-width: 40px; padding: 0 7px; border-radius: 17px; }
 .home-nav-favorites svg { fill: #f5eaff; stroke: #f5eaff; }
 .home-nav-favorites span, .home-notification-count { font-size: 10px; font-weight: 800; }
+.home-favorites-section { scroll-margin-top: 100px; }
 .home-notifications { position: relative; }
 .home-notifications > summary { list-style: none; }
 .home-notifications > summary::-webkit-details-marker { display: none; }
@@ -22,9 +23,9 @@
 .home-notification-popover h2 { margin: 0 0 8px; font-size: 15px; }
 .home-notification-popover p { margin: 0; color: #c9bddc; font-size: 12px; }
 .home-notification-popover ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.home-notification-popover li a { display: grid; gap: 2px; padding: 8px; border-radius: 8px; background: #ffffff0a; }
+.home-notification-popover li a { display: grid; gap: 2px; padding: 8px; border-radius: 8px; background: #ffffff0a; white-space: normal; overflow-wrap: anywhere; }
 .home-notification-popover li a:hover { background: #ffffff16; }
-.home-notification-popover li strong { color: #dfc9ff; font-size: 12px; }
+.home-notification-popover li strong { color: #dfc9ff; font-size: 12px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
 .home-notification-popover li span, .home-notification-popover li time { color: #c9bddc; font-size: 11px; }
 .home-main { padding-top: 14px; padding-bottom: 60px; }
 .hero-authenticated { min-height: 500px; margin-top: 24px; }

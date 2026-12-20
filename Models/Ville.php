@@ -33,6 +33,34 @@ final class Ville
         'Tétouan'      => [35.5785, -5.3684],
     ];
 
+    private const CODES_POSTAUX = [
+        'Agadir' => '80000',
+        'Al Hoceima' => '32000',
+        'Béni Mellal' => '23000',
+        'Casablanca' => '20000',
+        'Chefchaouen' => '91000',
+        'El Jadida' => '24000',
+        'Essaouira' => '44000',
+        'Fès' => '30000',
+        'Kénitra' => '14000',
+        'Khouribga' => '25000',
+        'Laâyoune' => '70000',
+        'Larache' => '92000',
+        'Marrakech' => '40000',
+        'Martil' => '93100',
+        'Meknès' => '50000',
+        'Mohammedia' => '28800',
+        'Nador' => '62000',
+        'Oujda' => '60000',
+        'Rabat' => '10000',
+        'Safi' => '46000',
+        'Salé' => '11000',
+        'Settat' => '26000',
+        'Tanger' => '90000',
+        'Témara' => '12000',
+        'Tétouan' => '93000',
+    ];
+
     public static function names(): array
     {
         return array_keys(self::COORDONNEES);
@@ -41,6 +69,11 @@ final class Ville
     public static function exists(string $nom): bool
     {
         return isset(self::COORDONNEES[$nom]);
+    }
+
+    public static function postalCode(string $nom): ?string
+    {
+        return self::CODES_POSTAUX[$nom] ?? null;
     }
 
     // Retourne [latitude, longitude] d'une ville existante.

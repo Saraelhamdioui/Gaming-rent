@@ -9,9 +9,7 @@ const FIELDS = [
     'prix_jour',
     'frais_livraison',
     'date_disponibilite',
-    'heure_disponibilite',
     'date_fin_disponibilite',
-    'heure_fin_disponibilite',
 ];
 
 const form = document.getElementById('annonce-form');
@@ -75,9 +73,7 @@ function fillForm(annonce) {
 
     for (const field of FIELDS.slice(2)) {
         const value = annonce[field] ?? '';
-        form.elements[field].value = field.startsWith('heure_') && value
-            ? value.slice(0, 8)
-            : value;
+        form.elements[field].value = value;
     }
 
     premiumActivated = Number(annonce.est_premium) === 1;
@@ -149,17 +145,6 @@ form.addEventListener('submit', async event => {
     messageBox.hidden = true;
 
     try {
-        const startDate = form.elements.date_disponibilite.value;
-        const endDate = form.elements.date_fin_disponibilite.value;
-        const startTime = form.elements.heure_disponibilite.value;
-        const endTime = form.elements.heure_fin_disponibilite.value;
-        if (endTime && !endDate) {
-            throw new Error('Choisissez une date de fin pour préciser son heure.');
-        }
-        if (startDate && endDate === startDate && startTime && endTime && endTime <= startTime) {
-            throw new Error('L’heure de fin doit être postérieure à l’heure de début.');
-        }
-
         const existingCount = Number(photoInput.dataset.existingCount ?? 0);
         if (existingCount + photoInput.files.length > MAX_PHOTOS) {
             throw new Error(`Vous pouvez avoir ${MAX_PHOTOS} photos maximum par annonce.`);

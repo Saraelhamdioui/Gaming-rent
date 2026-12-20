@@ -191,7 +191,7 @@ final class AuthController extends Controller
             'requires_2fa' => true,
             'test_mode' => MailService::localMode(),
             'local_log' => $logged,
-            'resend_after' => 60
+            'resend_after' => 120
         ], MailService::localMode() ? 'Code de vérification généré.' : 'Code de vérification envoyé.');
     }
 
@@ -221,13 +221,13 @@ final class AuthController extends Controller
     }
 
     // Permet de renvoyer un nouveau code 2FA.
-    // Vérifie qu'au moins 60 secondes se sont écoulées
+    // Vérifie qu'au moins 120 secondes se sont écoulées
     // depuis l'envoi du précédent code.
     private function resend(): void
     {
         $pending = Auth::pending();
-        if (time() - $pending['issued_at'] < 60) {
-            Response::error('Attendez 60 secondes avant de renvoyer un code.', 429);
+        if (time() - $pending['issued_at'] < 120) {
+            Response::error('Attendez 120 secondes avant de renvoyer un code.', 429);
         }
         $user = (new User($this->db))->find($pending['user_id']);
         if (!$user) {

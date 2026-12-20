@@ -26,4 +26,18 @@
             video.play().catch(() => {});
         }
     }
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (!link) {
+            return;
+        }
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        const label = (link.textContent || '').trim().toLowerCase();
+        const isCategoryLink = /(?:^#(?:univers|categorie)|\/(?:annonces|catalogue)(?:[/?]|$)|jeux?%20de%20soci|jeux?%20vid|matériel%20gaming)/i.test(href)
+            || ['jeux de société', 'jeux vidéo', 'matériel gaming'].some(category => label.includes(category));
+        if (isCategoryLink) {
+            event.preventDefault();
+        }
+    });
 })();

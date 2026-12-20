@@ -113,11 +113,6 @@
             >
         </label>
 
-        <label class="field">
-            Heure de début (facultative)
-            <input type="time" name="heure_disponibilite" step="1">
-        </label>
-
         <!-- Date de fin -->
         <label class="field">
             Jusqu'au (facultatif)
@@ -125,11 +120,6 @@
                 type="date"
                 name="date_fin_disponibilite"
             >
-        </label>
-
-        <label class="field">
-            Heure de fin (facultative)
-            <input type="time" name="heure_fin_disponibilite" step="1">
         </label>
 
         <div class="field wide announcement-type">

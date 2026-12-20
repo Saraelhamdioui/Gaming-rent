@@ -1,0 +1,1 @@
+$script='C:\Users\user\Downloads\GamingRent_40_annonces_2_partenaires.sql'; $sql=Get-Content -Raw $script; & "C:\xampp\mysql\bin\mysql.exe" --host=127.0.0.1 --port=3307 -uroot gamingrent -e $sql

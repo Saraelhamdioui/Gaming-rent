@@ -18,6 +18,7 @@ $user = Auth::user();
                 <a class="button outline" href="<?= $baseUrl ?>/">Accueil</a>
                 <a class="button outline" href="<?= $baseUrl ?>/espace">Mon espace</a>
                 <?php if (in_array($user['role'], ['client', 'partenaire'], true)): ?>
+                    <a class="button outline" href="<?= $baseUrl ?>/#favoris">Favoris</a>
                     <a class="button outline" href="<?= $baseUrl ?>/espace#messages">Messages</a>
                 <?php endif; ?>
                 <a class="button primary" href="<?= $baseUrl ?>/profil">Mon profil</a>

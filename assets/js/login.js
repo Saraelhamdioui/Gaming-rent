@@ -66,7 +66,7 @@ loginForm.addEventListener('submit', async event => {
             title.textContent = 'Vérification en deux étapes';
             subtitle.textContent = 'Saisissez votre code de vérification.';
             showMessage(data.test_mode ? 'Code de vérification généré.' : 'Code envoyé par e-mail.', 'success');
-            countdown(data.resend_after || 60);
+            countdown(data.resend_after || 120);
             document.getElementById('code').focus();
         }
     } catch (error) {
@@ -97,7 +97,7 @@ resend.addEventListener('click', async () => {
     try {
         const data = await api('resend-2fa', {});
         showMessage(data.test_mode ? 'Nouveau code de vérification généré.' : 'Nouveau code envoyé par e-mail.', 'success');
-        countdown(data.resend_after || 60);
+        countdown(data.resend_after || 120);
     } catch (error) {
         showMessage(error.message);
         resend.disabled = false;

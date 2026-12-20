@@ -55,10 +55,17 @@ final class ReservationController extends Controller
             if ($delivery === null) {
                 Response::error('Option de livraison invalide.', 422);
             }
-            $address = trim((string) ($data['adresse_livraison'] ?? ''));
-            if ($delivery && $address === '') {
-                Response::error('L’adresse est obligatoire pour une livraison.', 422);
+            $deliveryCity = trim((string) ($data['ville_livraison'] ?? ''));
+            $postalCode = trim((string) ($data['code_postal'] ?? ''));
+            $streetAddress = trim((string) ($data['adresse_livraison'] ?? ''));
+            if ($delivery && (!Ville::exists($deliveryCity)
+                || Ville::postalCode($deliveryCity) !== $postalCode
+                || $streetAddress === '')) {
+                Response::error('Veuillez renseigner une ville valide et une adresse.', 422);
             }
+            $address = $delivery
+                ? 'Ville : ' . $deliveryCity . ' | Code postal : ' . $postalCode . ' | Adresse : ' . $streetAddress
+                : '';
             if ($delivery && mb_strlen($address) > 255) {
                 Response::error('L’adresse de livraison ne peut pas dépasser 255 caractères.', 422);
             }
@@ -110,7 +117,7 @@ final class ReservationController extends Controller
                     || ((bool) $reservation['livraison'] && $reservation['etat_remise'] === 'en_cours')) {
                     Response::error('La réservation ne peut plus être annulée après le début de la remise.', 409);
                 }
-                $allowedCurrent = ['en_attente', 'confirmee'];
+                $allowedCurrent = ['en_attente'];
                 $successMessage = 'Réservation annulée.';
             } elseif ($status === 'confirmee' || $status === 'refusee') {
                 if (!$isPartner) {
@@ -137,23 +144,8 @@ final class ReservationController extends Controller
                 if ($reservationStart > new DateTimeImmutable()) {
                     Response::error('La location ne peut commencer avant sa date de début.', 409);
                 }
-                if ($reservation['etat_remise'] !== 'effectuee') {
-                    Response::error('Confirmez d’abord la remise de l’objet au client.', 409);
-                }
                 $allowedCurrent = ['confirmee'];
                 $successMessage = 'Location démarrée.';
-            } elseif ($status === 'terminee') {
-                if (!$isPartner) {
-                    Response::error('Seul le partenaire peut terminer la location.', 403);
-                }
-                $reservationEnd = new DateTimeImmutable(
-                    $reservation['date_fin'] . ' ' . ($reservation['heure_fin'] ?? '23:59:59')
-                );
-                if ($reservationEnd > new DateTimeImmutable()) {
-                    Response::error('La location ne peut être terminée avant sa date de fin.', 409);
-                }
-                $allowedCurrent = ['en_cours'];
-                $successMessage = 'Location terminée.';
             } else {
                 Response::error('Statut invalide.', 422);
             }
@@ -171,8 +163,6 @@ final class ReservationController extends Controller
                         $id,
                         $isClient ? 'reservation_annulee_client' : 'reservation_annulee_partenaire'
                     );
-                } elseif ($status === 'terminee') {
-                    Notification::safeReservationFinished($this->db, $id);
                 }
 
                 if ($status === 'confirmee') {

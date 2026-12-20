@@ -224,21 +224,10 @@ final class Notification
 
         $clientId = (int) $reservation['client_id'];
         $partnerId = (int) $reservation['partenaire_id'];
-        if ($authorId === $clientId) {
-            $recipientId = $partnerId;
-        } elseif ($authorId === $partnerId) {
-            $recipientId = $clientId;
-        } else {
+        if ($authorId !== $clientId && $authorId !== $partnerId) {
             return;
         }
 
-        $this->insertEvent(
-            $recipientId,
-            (int) $reservation['annonce_id'],
-            $reservationId,
-            'evaluation_recue',
-            'reservation:' . $reservationId . ':evaluation_recue:' . $authorId
-        );
         $this->db->prepare(
             "UPDATE notification SET lue = TRUE
              WHERE utilisateur_id = ? AND reservation_id = ? AND type = 'evaluation_a_faire'"
@@ -247,6 +236,15 @@ final class Notification
         $clientReviewed = $authorId === $clientId || (bool) $reservation['client_a_evalue'];
         $partnerReviewed = $authorId === $partnerId || (bool) $reservation['partenaire_a_evalue'];
         if ($clientReviewed && $partnerReviewed) {
+            foreach ([$clientId, $partnerId] as $participantId) {
+                $this->insertEvent(
+                    $participantId,
+                    (int) $reservation['annonce_id'],
+                    $reservationId,
+                    'evaluation_recue',
+                    'reservation:' . $reservationId . ':evaluation_recue_complete:' . $participantId
+                );
+            }
             $this->db->prepare(
                 "UPDATE notification SET lue = TRUE
                  WHERE reservation_id = ? AND type = 'evaluation_a_faire'"
@@ -287,7 +285,23 @@ final class Notification
     public function unreadCount(int $userId): int
     {
         $stmt = $this->db->prepare(
-            'SELECT COUNT(*) FROM notification WHERE utilisateur_id = ? AND lue = FALSE'
+            "SELECT COUNT(*)
+             FROM notification n
+             WHERE n.utilisateur_id = ? AND n.lue = FALSE
+               AND (n.type <> 'evaluation_recue' OR (
+                   EXISTS (
+                       SELECT 1 FROM evaluation ec
+                       JOIN reservation rc ON rc.id = ec.reservation_id
+                       WHERE ec.reservation_id = n.reservation_id AND ec.auteur_id = rc.client_id
+                   )
+                   AND EXISTS (
+                       SELECT 1 FROM evaluation ep
+                       JOIN reservation rp ON rp.id = ep.reservation_id
+                       JOIN annonce ap ON ap.id = rp.annonce_id
+                       JOIN objet op ON op.id = ap.objet_id
+                       WHERE ep.reservation_id = n.reservation_id AND ep.auteur_id = op.partenaire_id
+                   )
+               ))"
         );
         $stmt->execute([$userId]);
 
@@ -311,7 +325,20 @@ final class Notification
              LEFT JOIN reservation r ON r.id = n.reservation_id
              LEFT JOIN annonce ar ON ar.id = r.annonce_id
              LEFT JOIN objet orent ON orent.id = ar.objet_id
-             WHERE n.utilisateur_id = ? ORDER BY n.id DESC LIMIT $limit"
+             WHERE n.utilisateur_id = ?
+               AND (n.type <> 'evaluation_recue' OR (
+                   EXISTS (
+                       SELECT 1 FROM evaluation ec
+                       WHERE ec.reservation_id = r.id AND ec.auteur_id = r.client_id
+                   )
+                   AND EXISTS (
+                       SELECT 1 FROM evaluation ep
+                       JOIN annonce ap ON ap.id = r.annonce_id
+                       JOIN objet op ON op.id = ap.objet_id
+                       WHERE ep.reservation_id = r.id AND ep.auteur_id = op.partenaire_id
+                   )
+               ))
+             ORDER BY n.id DESC LIMIT $limit"
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();

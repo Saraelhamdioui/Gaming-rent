@@ -32,10 +32,6 @@ $videoUrl = is_file(dirname(__DIR__, 2) . $localVideo)
         <h1 id="auth-title">GamingRent</h1>
         <p class="subtitle" id="auth-subtitle">Votre univers gaming vous attend</p>
         <form id="login-form" method="post" action="<?= $baseUrl ?>/api/auth/login">
-            <p class="login-hint">
-                <span class="hint-text">[Appuyez sur Entrée pour rejoindre l'aventure]</span>
-                <span class="hint-emojis" aria-hidden="true"><span>⚔️</span><span>🎮</span><span>🏆</span></span>
-            </p>
             <div class="form-group">
                 <label class="sr-only" for="email">Adresse e-mail</label>
                 <div class="input-icon">

@@ -9,6 +9,18 @@
 .p3-panel select { width: 100%; padding: 12px; color: #fff; background: #0f0b18; border: 1px solid #59447f; border-radius: 9px; }
 .p3-panel .p3-check { display: flex; align-items: center; gap: 10px; }
 .p3-panel .p3-check input[type=radio] { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: #8c5aef; }
+.p3-panel #delivery-address {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #59447f;
+    border-radius: 12px;
+}
+.p3-panel #delivery-address legend {
+    padding: 0 8px;
+    color: #281741;
+    font-weight: 700;
+}
 .p3-panel button { justify-self: start; cursor: pointer; }
 .p3-home { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin: 40px 0; padding: 32px; color: #f7f3ff; background: linear-gradient(120deg, #211637, #120d1e); border: 1px solid #49356f; border-radius: 22px; }
 .p3-home h2 { margin: 8px 0; font-size: clamp(25px, 4vw, 38px); }
@@ -46,14 +58,19 @@ body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-cal
 }
 body .p3-panel #reservation-form input:is([type=date], [type=time])::-webkit-calendar-picker-indicator:hover { background: #8c5aef26; }
 
-/* Champ « Adresse de livraison » : même verre clair violet que les champs date / heure */
-body .p3-panel #reservation-form input[name=adresse_livraison] {
+/* Champs ville, code postal et adresse : même verre clair violet que les champs date */
+body .p3-panel #reservation-form #delivery-address input,
+body .p3-panel #reservation-form #delivery-address select {
     min-height: 46px; padding: 10px 14px; border: 1px solid #ffffffd9; border-radius: 12px; color: #281741; font: inherit; font-weight: 600;
     background: linear-gradient(135deg, #ffffffb3, #eadcff99);
     -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
     box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #b58cff59, 0 8px 18px -12px #291449;
     transition: box-shadow .25s;
 }
-body .p3-panel #reservation-form input[name=adresse_livraison]::placeholder { color: #6d5a8c; font-weight: 500; }
-body .p3-panel #reservation-form input[name=adresse_livraison]:hover { box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #8c5aef99, 0 10px 20px -12px #5b23a0; }
-body .p3-panel #reservation-form input[name=adresse_livraison]:focus-visible { outline: none; box-shadow: inset 1.5px 1.5px 1px #fff, 0 0 0 2px #8c5aef, 0 0 0 5px #8c5aef40, 0 10px 22px -10px #5b23a0; }
+body .p3-panel #reservation-form #delivery-address input::placeholder { color: #6d5a8c; font-weight: 500; opacity: 1; }
+body .p3-panel #reservation-form #delivery-address select { cursor: pointer; color-scheme: light; }
+body .p3-panel #reservation-form #delivery-address input:hover,
+body .p3-panel #reservation-form #delivery-address select:hover { box-shadow: inset 1.5px 1.5px 1px #fff, inset 0 -8px 14px -10px #7932c566, 0 0 0 1px #8c5aef99, 0 10px 20px -12px #5b23a0; }
+body .p3-panel #reservation-form #delivery-address input:focus-visible,
+body .p3-panel #reservation-form #delivery-address select:focus-visible { outline: none; box-shadow: inset 1.5px 1.5px 1px #fff, 0 0 0 2px #8c5aef, 0 0 0 5px #8c5aef40, 0 10px 22px -10px #5b23a0; }
+body .p3-panel #reservation-form #delivery-address input[readonly] { cursor: default; }

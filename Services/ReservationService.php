@@ -98,6 +98,10 @@ final class ReservationService
             throw new InvalidArgumentException('Veuillez choisir une période valide.');
         }
 
+        if ($startDate->diff($endDate)->days + 1 > 3) {
+            throw new InvalidArgumentException('La durée maximale de location est de 3 jours.');
+        }
+
         $startAt = new DateTimeImmutable($start . ' ' . ($startTime ?? '00:00:00'));
         $endAt = new DateTimeImmutable($end . ' ' . ($endTime ?? '23:59:59'));
         if ($endAt <= $startAt

@@ -244,11 +244,11 @@ $deliveryStatus = [
                 <?php if ($notifications === []): ?>
                     <div class="space-empty">Vous n’avez pas de nouvelle notification.</div>
                 <?php else: ?>
-                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications">
+                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications" data-space-pagination-page-size="5">
                         <?php foreach ($notifications as $notification): ?>
                             <?php $presentation = $notificationModel->presentation($notification, $baseUrl, $user['role']); ?>
                             <article>
-                                <?php if (!$notification['lue']): ?><span class="space-notification-dot" aria-hidden="true"></span><?php endif; ?>
+                                <span class="space-notification-dot<?= $notification['lue'] ? ' is-read' : '' ?>" aria-hidden="true"></span>
                                 <p>
                                     <?php if ($presentation['evaluation_done']): ?>
                                         <span class="notification-evaluation-done"><?= $escape($presentation['text']) ?></span>
@@ -573,9 +573,6 @@ $deliveryStatus = [
                                                 && $location['etat_remise'] === 'effectuee'): ?>
                                                 <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="en_cours">Démarrer la location</button>
                                             <?php endif; ?>
-                                            <?php if ($location['statut'] === 'en_cours'): ?>
-                                                <button class="p3-action" type="button" data-reservation-id="<?= (int) $location['id'] ?>" data-reservation-action="terminee">Terminer la location</button>
-                                            <?php endif; ?>
                                             <?php if (in_array($location['statut'], ['en_attente', 'confirmee'], true)
                                                 && $location['etat_remise'] !== 'effectuee'
                                                 && !($location['livraison'] && $location['etat_remise'] === 'en_cours')): ?>
@@ -599,11 +596,11 @@ $deliveryStatus = [
                     </div>
                 </div>
                 <?php if ($notifications !== []): ?>
-                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications">
+                    <div class="space-notification-list" data-space-pagination-items="article" data-space-pagination-label="notifications" data-space-pagination-page-size="5">
                         <?php foreach ($notifications as $notification): ?>
                             <?php $presentation = $notificationModel->presentation($notification, $baseUrl, $user['role']); ?>
                             <article>
-                                <?php if (!$notification['lue']): ?><span class="space-notification-dot" aria-hidden="true"></span><?php endif; ?>
+                                <span class="space-notification-dot<?= $notification['lue'] ? ' is-read' : '' ?>" aria-hidden="true"></span>
                                 <p>
                                     <?php if ($presentation['evaluation_done']): ?>
                                         <span class="notification-evaluation-done"><?= $escape($presentation['text']) ?></span>
