@@ -49,8 +49,19 @@ foreach ($notifications->pendingEmails() as $row) {
         continue;
     }
     try {
-        $label = $row['type'] === 'ajout' ? 'Nouvelle annonce' : 'Annonce modifiée';
-        MailService::sendAppLink($row['email'], $label, "$label : « {$row['objet']} ».", 'notifications');
+        $label = match ($row['type']) {
+            'ajout' => 'Nouvelle annonce',
+            'modification' => 'Annonce modifiée',
+            'evaluation_a_faire' => 'Rappel d’évaluation',
+            'evaluation_recue' => 'Évaluation reçue',
+            default => 'Notification Gaming Rent',
+        };
+        $message = match ($row['type']) {
+            'evaluation_a_faire' => "La location de « {$row['objet']} » est terminée. Pensez à laisser votre évaluation.",
+            'evaluation_recue' => "L’autre participant a envoyé son évaluation pour « {$row['objet']} ».",
+            default => "$label : « {$row['objet']} ».",
+        };
+        MailService::sendAppLink($row['email'], $label, $message, 'notifications');
         $sent++;
     } catch (RuntimeException $error) {
         $notifications->releaseEmail($id);

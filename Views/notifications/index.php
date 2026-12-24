@@ -24,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $categoryId = (int) ($_POST['categorie_id'] ?? 0) ?: null;
         $city = is_string($_POST['ville'] ?? null) ? trim($_POST['ville']) : '';
         if (mb_strlen($city) > 80
-            || ($categoryId !== null && !in_array($categoryId, array_map('intval', array_column($categories, 'id')), true))) {
+            || ($categoryId !== null && !in_array($categoryId, array_map('intval', array_column($categories, 'id')), true))
+            || ($city !== '' && !Ville::exists($city))) {
             $error = 'Préférence invalide.';
         } else {
             $notifications->subscribe($userId, $categoryId, $city === '' ? null : $city);
@@ -63,7 +64,14 @@ flash($error);
                     <?php foreach ($categories as $category): ?><option value="<?= (int) $category['id'] ?>"><?= e($category['nom']) ?></option><?php endforeach; ?>
                 </select>
             </label>
-            <label>Ville <input name="ville" maxlength="80" placeholder="Toutes"></label>
+            <label>Ville
+                <select name="ville">
+                    <option value="">Toutes</option>
+                    <?php foreach (Ville::names() as $cityName): ?>
+                        <option value="<?= e($cityName) ?>"><?= e($cityName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
             <button class="page-btn">S’abonner</button>
         </form>
         <table class="page-table">

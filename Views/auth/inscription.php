@@ -33,11 +33,6 @@ $videoUrl = is_file(dirname(__DIR__, 2) . $localVideo)
         <h1>GamingRent</h1>
         <p class="subtitle">Rejoignez la communauté Gaming Rent</p>
         <form id="register-form" method="POST" action="<?= $baseUrl ?>/api/auth/register">
-            <p class="login-hint">
-                <span class="hint-text">[Créez votre compte pour rejoindre l'aventure]</span>
-                <span class="hint-emojis" aria-hidden="true"><span>⚔️</span><span>🎮</span><span>🏆</span></span>
-            </p>
-
             <!-- Type de compte -->
             <fieldset class="role-selection">
                 <legend>Type de compte</legend>

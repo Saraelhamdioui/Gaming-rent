@@ -400,12 +400,16 @@ final class Notification
     public function pendingEmails(): array
     {
         return $this->db->query(
-            "SELECT n.id, n.type, u.email, o.nom AS objet
+            "SELECT n.id, n.type, u.email,
+                    COALESCE(oa.nom, orent.nom) AS objet
              FROM notification n
              JOIN utilisateur u ON u.id = n.utilisateur_id AND u.actif = TRUE
-             JOIN annonce a ON a.id = n.annonce_id AND a.statut = 'active'
-             JOIN objet o ON o.id = a.objet_id
-             WHERE n.type IN ('ajout', 'modification')
+             LEFT JOIN annonce aa ON aa.id = n.annonce_id
+             LEFT JOIN objet oa ON oa.id = aa.objet_id
+             LEFT JOIN reservation r ON r.id = n.reservation_id
+             LEFT JOIN annonce ar ON ar.id = r.annonce_id
+             LEFT JOIN objet orent ON orent.id = ar.objet_id
+             WHERE n.type IN ('ajout', 'modification', 'evaluation_a_faire', 'evaluation_recue')
                AND n.email_envoye_le IS NULL AND n.lue = FALSE
              ORDER BY n.id LIMIT 100"
         )->fetchAll();
