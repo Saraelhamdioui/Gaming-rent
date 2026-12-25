@@ -71,7 +71,9 @@ if ($baseUrl === '/') {
                 <p id="password-message" role="status" aria-live="polite" hidden></p>
             </form>
         </details>
+        <?php if ((Auth::user()['role'] ?? '') !== 'admin'): ?>
         <a href="<?= $baseUrl ?>/mes-reservations" class="back-link">Mes réservations</a>
+        <?php endif; ?>
         <a href="<?= $baseUrl ?>/connexion" class="back-link">Retour à mon compte</a>
     </section>
 </main>
