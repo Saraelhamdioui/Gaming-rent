@@ -91,12 +91,6 @@ if (reservationForm) {
     };
 
     const availabilityEndMax = endDate.max;
-    const constrainedMaximum = (maximum) => {
-        if (!availabilityEndMax || maximum <= availabilityEndMax) {
-            return maximum;
-        }
-        return availabilityEndMax;
-    };
     const syncEndDateLimits = () => {
         if (!startDate.value) {
             endDate.min = startDate.min;
@@ -104,7 +98,7 @@ if (reservationForm) {
             return;
         }
         endDate.min = startDate.value;
-        endDate.max = constrainedMaximum(addCalendarDays(startDate.value, 2));
+        endDate.max = availabilityEndMax || '';
     };
 
     syncEndDateLimits();
@@ -120,11 +114,6 @@ if (reservationForm) {
     });
     const syncReservationFields = () => {
         syncEndDateLimits();
-        const maximumDurationError = startDate.value && endDate.value
-            && endDate.value > addCalendarDays(startDate.value, 2)
-            ? 'La durée maximale de location est de 3 jours.'
-            : '';
-        endDate.setCustomValidity(maximumDurationError);
         syncDeliveryFields();
     };
     const syncDeliveryFields = () => {

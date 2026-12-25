@@ -85,7 +85,6 @@ $discountedDailyPrice = PremiumPricing::discountedPriceCents(
               data-delivery-fee="<?= htmlspecialchars((string) $annonce['frais_livraison'], ENT_QUOTES) ?>"
               data-availability-start-date="<?= htmlspecialchars($annonce['date_disponibilite'], ENT_QUOTES) ?>"
               data-availability-end-date="<?= htmlspecialchars((string) $annonce['date_fin_disponibilite'], ENT_QUOTES) ?>">
-            <p>Durée maximale de location : 3 jours (1, 2 ou 3 jours possibles).</p>
             <label>Date de début
                 <input type="date" name="date_debut" min="<?= htmlspecialchars($minDate, ENT_QUOTES) ?>"
                     <?= $maxDate ? 'max="' . htmlspecialchars($maxDate, ENT_QUOTES) . '"' : '' ?> required>
