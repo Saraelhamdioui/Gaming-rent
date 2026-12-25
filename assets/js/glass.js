@@ -144,9 +144,23 @@ document.addEventListener('pointermove', (event) => {
             dd.list.style.maxHeight = `${Math.min(MAX_LIST, room - 12)}px`;
             const menuWidth = menu.offsetWidth;
             const left = Math.max(margin, Math.min(rect.left, vw - margin - menuWidth));
-            menu.style.left = `${left}px`;
-            if (flip) { menu.style.top = 'auto'; menu.style.bottom = `${vh - rect.top + gap}px`; }
-            else { menu.style.bottom = 'auto'; menu.style.top = `${rect.bottom + gap}px`; }
+            const dialog = menu.parentElement?.matches('dialog') ? menu.parentElement : null;
+            if (dialog) {
+                const dialogRect = dialog.getBoundingClientRect();
+                menu.style.position = 'absolute';
+                menu.style.left = `${left - dialogRect.left + dialog.scrollLeft}px`;
+                if (flip) {
+                    menu.style.top = `${rect.top - dialogRect.top + dialog.scrollTop - natural - gap}px`;
+                } else {
+                    menu.style.top = `${rect.bottom - dialogRect.top + dialog.scrollTop + gap}px`;
+                }
+                menu.style.bottom = 'auto';
+            } else {
+                menu.style.position = 'fixed';
+                menu.style.left = `${left}px`;
+                if (flip) { menu.style.top = 'auto'; menu.style.bottom = `${vh - rect.top + gap}px`; }
+                else { menu.style.bottom = 'auto'; menu.style.top = `${rect.bottom + gap}px`; }
+            }
             menu.classList.toggle('is-flipped', flip);
             menu.style.transformOrigin = `${Math.max(0, rect.left - left)}px ${flip ? 'bottom' : 'top'}`;
             moveHighlight();
@@ -271,7 +285,7 @@ document.addEventListener('pointermove', (event) => {
             }
 
             menu.append(list);
-            document.body.append(menu);
+            (select.closest('dialog') || document.body).append(menu);
             dd.menu = menu;
             dd.list = list;
             dd.hl = hl;

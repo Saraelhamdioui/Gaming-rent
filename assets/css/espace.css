@@ -252,6 +252,7 @@ body.space-partner-body.space-dashboard-view .space-topbar > a[href$="/espace"] 
 .space-detail-dialog .button.outline { border-color: #cbbce1; background: #fff; color: #352348; }
 .space-detail-dialog .button.outline:hover { border-color: #8e56c0; background: #f2eef9; }
 .space-detail-dialog { width: min(540px, calc(100% - 32px)); max-height: min(80vh, 680px); padding: 20px; overflow-y: auto; border: 1px solid #d5c9e6; border-radius: 10px; background: #fff; color: #352348; box-shadow: 0 16px 48px #170b2870; }
+.space-detail-dialog:has(.premium-form-inline) { overflow: visible; }
 .space-detail-dialog::backdrop { background: #160c25a6; }
 .space-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .space-detail-heading h2 { margin: 0; color: #281741; font-size: 18px; }

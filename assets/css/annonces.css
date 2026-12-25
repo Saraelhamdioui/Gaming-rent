@@ -90,9 +90,16 @@
 .announcement-type-option input:focus-visible + span { outline: 2px solid #a78bfa; outline-offset: 3px; }
 .announcement-type-option small, #announcement-type-note { color: var(--muted); font-size: 11px; font-weight: 400; }
 .premium-form-inline { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eee8f5; }
-.premium-form-inline label { display: grid; gap: 5px; color: #51445f; font-size: 11px; }
+.premium-form-inline label { position: relative; display: grid; gap: 5px; color: #51445f; font-size: 11px; }
 .premium-form-inline select { min-height: 35px; padding: 6px 9px; border: 1px solid #cbbce1; border-radius: 5px; background: #fff; color: #352348; font: inherit; }
 .premium-form-inline .button { padding: 7px 10px; font-size: 11px; }
+
+
+
+.space-detail-dialog:has(.premium-duration-picker-inline[open]) {
+    overflow: visible;
+}
+
 .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .card-grid .annonce-card { min-width: 0; }

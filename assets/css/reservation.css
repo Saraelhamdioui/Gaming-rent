@@ -28,11 +28,81 @@
 .p3-home-links { display: grid; gap: 12px; min-width: 230px; }
 .p3-home-links a { padding: 14px; color: #eee6ff; text-decoration: none; border: 1px solid #59447f; border-radius: 10px; }
 .p3-home-links span { float: right; }
-.p3-reservation-card { margin: 16px 0; padding: 18px; background: #211832; border: 1px solid #49356f; border-radius: 12px; }
+.p3-reservation-card { position: relative; margin: 16px 0; padding: 18px; background: #211832; border: 1px solid #49356f; border-radius: 12px; }
 .p3-reservation-card p { margin: 7px 0; }
+.p3-reservation-card:has(.premium-duration-picker[open]) { z-index: 1000; }
+.p3-panel:has(.premium-duration-picker[open]) { z-index: 1000; }
 .p3-status { color: #c8afff; font-weight: 700; }
 .p3-action { margin: 8px 8px 0 0; padding: 8px 12px; color: #fff; background: #6940d2; border: 0; border-radius: 8px; cursor: pointer; }
 @media (max-width: 650px) { .p3-home { display: grid; } .p3-panel { padding: 22px; } }
+
+.p3-panel .premium-native-duration {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.premium-duration-picker {
+    position: relative;
+    z-index: 1001;
+    width: min(420px, 100%);
+}
+
+.premium-duration-picker summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #d5c4f0;
+    border-radius: 12px;
+    background: #fff;
+    color: #281741;
+    cursor: pointer;
+    list-style: none;
+}
+
+.premium-duration-picker summary::-webkit-details-marker {
+    display: none;
+}
+
+.premium-duration-picker[open] summary {
+    border-color: #8c5aef;
+}
+
+.premium-duration-picker[open] summary span:last-child {
+    transform: rotate(180deg);
+}
+
+.premium-duration-options {
+    position: fixed;
+    z-index: 2147483647;
+    box-sizing: border-box;
+    padding: 6px;
+    border: 1px solid #d5c4f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 34px #24133a33;
+}
+
+.premium-duration-options button {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #281741;
+    text-align: left;
+}
+
+.premium-duration-options button:hover,
+.premium-duration-options button.is-selected {
+    background: #8c5aef;
+    color: #fff;
+}
 
 /* Champs date / heure du formulaire de réservation : verre clair violet (thème GamingRent) au lieu du noir */
 body .p3-panel #reservation-form input:is([type=date], [type=time]) {

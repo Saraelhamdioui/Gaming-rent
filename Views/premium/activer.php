@@ -56,11 +56,22 @@ $today = date('Y-m-d');
                     <?php endif; ?>
                     <form class="premium-form" data-annonce="<?= (int) $annonce['annonce_id'] ?>">
                         <label for="premium-duration-<?= (int) $annonce['annonce_id'] ?>">Durée Premium</label>
-                        <select id="premium-duration-<?= (int) $annonce['annonce_id'] ?>" name="duree" required>
+                        <select class="premium-native-duration" id="premium-duration-<?= (int) $annonce['annonce_id'] ?>" name="duree" data-native-select required>
                             <option value="7">7 jours — réduction client de 10 %</option>
                             <option value="15">15 jours — réduction client de 15 %</option>
                             <option value="30">30 jours — réduction client de 20 %</option>
                         </select>
+                        <details class="premium-duration-picker">
+                            <summary>
+                                <span class="premium-duration-value">7 jours — réduction client de 10 %</span>
+                                <span aria-hidden="true">⌃</span>
+                            </summary>
+                            <div class="premium-duration-options" role="listbox">
+                                <button type="button" class="is-selected" data-duration="7" role="option" aria-selected="true">7 jours — réduction client de 10 %</button>
+                                <button type="button" data-duration="15" role="option" aria-selected="false">15 jours — réduction client de 15 %</button>
+                                <button type="button" data-duration="30" role="option" aria-selected="false">30 jours — réduction client de 20 %</button>
+                            </div>
+                        </details>
                         <button class="button primary" type="submit">Activer le Premium</button>
                     </form>
                 </article>
