@@ -44,6 +44,14 @@ require_once __DIR__ . '/Controllers/PremiumController.php';
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
+
+$db = Database::connection();
+$reservationMaintenance = new Reservation($db);
+$reservationMaintenance->expirePending();
+foreach ($reservationMaintenance->finishExpired() as $reservationId) {
+    Notification::safeReservationFinished($db, $reservationId);
+}
+
 $path = Router::path();
 if ($path !== 'api' && !str_starts_with($path, 'api/')) {
     $pages = [

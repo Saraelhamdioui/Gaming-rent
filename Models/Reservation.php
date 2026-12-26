@@ -21,6 +21,34 @@ final class Reservation
         return $stmt->rowCount();
     }
 
+    public function finishExpired(): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id
+             FROM reservation
+             WHERE statut IN ('confirmee', 'en_cours')
+               AND TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) <= NOW()"
+        );
+        $stmt->execute();
+
+        $finishedIds = [];
+        $update = $this->db->prepare(
+            "UPDATE reservation
+             SET statut = 'terminee'
+             WHERE id = ?
+               AND statut IN ('confirmee', 'en_cours')
+               AND TIMESTAMP(date_fin, COALESCE(heure_fin, '23:59:59')) <= NOW()"
+        );
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $update->execute([(int) $id]);
+            if ($update->rowCount() === 1) {
+                $finishedIds[] = (int) $id;
+            }
+        }
+
+        return $finishedIds;
+    }
+
     public function create(array $data): int
     {
         $sql = 'INSERT INTO reservation
